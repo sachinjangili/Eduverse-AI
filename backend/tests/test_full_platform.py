@@ -1,0 +1,259 @@
+import io
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+import pymupdf
+
+from app.core.database import Base, get_db
+from app.main import app
+from app.modules.formula_intelligence.engine import analyze_equation, verify_symbolic_expression
+from app.modules.learning_intelligence.bkt import bkt_engine
+from app.modules.documents.processor import process_document_job
+from app.database.models import Document, Chapter, Concept, Equation, StudentConceptMastery
+
+TEST_SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
+test_engine = create_engine(
+    TEST_SQLALCHEMY_DATABASE_URL,
+    connect_args={"check_same_thread": False},
+    poolclass=StaticPool
+)
+TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
+
+
+def override_get_db():
+    db = TestingSessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+@pytest.fixture(autouse=True)
+def setup_test_db(monkeypatch):
+    Base.metadata.create_all(bind=test_engine)
+    app.dependency_overrides[get_db] = override_get_db
+    # Monkeypatch processor's SessionLocal to use test DB
+    import app.modules.documents.processor as proc
+    monkeypatch.setattr(proc, "SessionLocal", TestingSessionLocal)
+    yield
+    Base.metadata.drop_all(bind=test_engine)
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client():
+    return TestClient(app)
+
+
+def create_sample_pdf_bytes() -> bytes:
+    """Creates a real in-memory PDF with text, headings, and formulas."""
+    doc = pymupdf.open()
+    page = doc.new_page(width=595, height=842)
+    
+    # Add Chapter heading
+    page.insert_text((50, 70), "Chapter 1: Newton's Laws and Motion", fontsize=18)
+    
+    # Add paragraph text
+    page.insert_text(
+        (50, 110),
+        "In classical mechanics, Newton's second law is a foundational physical principle.",
+        fontsize=11
+    )
+    page.insert_text(
+        (50, 130),
+        "The acceleration of an object is directly proportional to the net force applied.",
+        fontsize=11
+    )
+    
+    # Add formula
+    page.insert_text((50, 170), "F = m * a", fontsize=14)
+    
+    # Add secondary concept
+    page.insert_text((50, 210), "Section 2: Electrical Conduction", fontsize=16)
+    page.insert_text((50, 240), "Ohm's law governs resistance in circuits where V = I * R.", fontsize=11)
+    
+    pdf_bytes = doc.tobytes()
+    doc.close()
+    return pdf_bytes
+
+
+def test_bkt_engine_updates():
+    """Verifies that Bayesian Knowledge Tracing correctly scales mastery upon observations."""
+    p0 = 0.10
+    
+    # Correct answer should increase mastery
+    p1 = bkt_engine.update_mastery(p0, is_correct=True)
+    assert p1 > p0
+    assert p1 > 0.25
+    
+    # Second correct answer should increase mastery further
+    p2 = bkt_engine.update_mastery(p1, is_correct=True)
+    assert p2 > p1
+    
+    # Incorrect answer should decrease mastery
+    p3 = bkt_engine.update_mastery(p2, is_correct=False)
+    assert p3 < p2
+
+
+def test_sympy_formula_verification():
+    """Verifies formula normalization and SymPy symbolic checking."""
+    # Newton's Second Law
+    eq_meta = analyze_equation("F = m * a")
+    assert eq_meta["verification_status"] == "VERIFIED"
+    assert "F" in eq_meta["variables"]
+    assert "Newtons" in eq_meta["variables"]["F"]
+    assert eq_meta["worked_example"]["answer"] is not None
+
+    # SymPy symbolic equivalence
+    sym_res = verify_symbolic_expression("x^2 + 2*x + 1 = (x + 1)^2")
+    assert sym_res["is_valid"] is True
+    assert sym_res["is_identity"] is True
+
+
+def test_end_to_end_student_and_teacher_journey(client):
+    """
+    Tests complete integrated journey:
+    1. Register student & teacher
+    2. Upload PDF
+    3. Trigger document ingestion job
+    4. Verify structure: pages, blocks, equations
+    5. Ask grounded AI tutor
+    6. Generate lesson with multi-depth studio
+    7. Generate quiz & submit answers
+    8. Verify BKT mastery updates & recommendations
+    9. Teacher creates classroom, student joins, verifies analytics
+    """
+    # 1. Register Student
+    student_res = client.post("/api/v1/auth/register", json={
+        "email": "learner@eduverse.ai",
+        "password": "Password123!",
+        "full_name": "Ravi Learner",
+        "role": "student",
+        "education_level": "Intermediate",
+        "grade": "11",
+        "preferred_language": "en"
+    })
+    assert student_res.status_code == 201
+    student_token = student_res.json()["access_token"]
+    st_headers = {"Authorization": f"Bearer {student_token}"}
+
+    # 2. Upload PDF
+    pdf_bytes = create_sample_pdf_bytes()
+    upload_res = client.post(
+        "/api/v1/documents/upload",
+        files={"file": ("physics_notes.pdf", pdf_bytes, "application/pdf")},
+        headers=st_headers
+    )
+    assert upload_res.status_code == 202
+    doc_id = upload_res.json()["id"]
+
+    # 3. Synchronously run ingestion processor for testing
+    process_document_job(doc_id)
+
+    # 4. Verify Document Status & Structure
+    doc_status = client.get(f"/api/v1/documents/{doc_id}", headers=st_headers)
+    assert doc_status.status_code == 200
+    assert doc_status.json()["processing_status"] == "READY"
+    assert doc_status.json()["total_pages"] == 1
+
+    struct_res = client.get(f"/api/v1/documents/{doc_id}/structure", headers=st_headers)
+    assert struct_res.status_code == 200
+    struct_json = struct_res.json()
+    assert len(struct_json["pages"]) == 1
+    assert len(struct_json["chapters"]) >= 1
+    
+    # Verify extracted equations
+    equations = struct_json["pages"][0]["equations"]
+    assert len(equations) >= 1
+    assert any("F" in eq["latex"] or "m" in eq["latex"] for eq in equations)
+
+    # 5. Ask Grounded AI Tutor
+    tutor_res = client.post("/api/v1/tutor/ask", json={
+        "document_id": doc_id,
+        "question": "What is Newton's second law and what are its SI units?",
+        "language": "en"
+    }, headers=st_headers)
+    assert tutor_res.status_code == 200
+    tutor_json = tutor_res.json()
+    assert "Newton" in tutor_json["answer"] or "force" in tutor_json["answer"].lower()
+    assert len(tutor_json["citations"]) >= 1
+    assert tutor_json["citations"][0]["page_number"] == 1
+
+    # 6. Generate Lesson & Learning Studio
+    lesson_res = client.post("/api/v1/lessons", json={
+        "document_id": doc_id,
+        "language": "en",
+        "level": "Intermediate"
+    }, headers=st_headers)
+    assert lesson_res.status_code == 201
+    lesson_json = lesson_res.json()
+    assert len(lesson_json["scenes"]) >= 3
+    assert len(lesson_json["explanations"]) == 4  # simple, detailed, notes, flashcard
+
+    # 7. Generate Assessment & Submit
+    quiz_res = client.post("/api/v1/quizzes", json={
+        "document_id": doc_id,
+        "question_count": 3,
+        "difficulty": "medium",
+        "include_numerical": True
+    }, headers=st_headers)
+    assert quiz_res.status_code == 201
+    quiz_json = quiz_res.json()
+    assert len(quiz_json["questions"]) >= 2
+    
+    # Submit quiz answers
+    answers = []
+    for q in quiz_json["questions"]:
+        # Choose the first option
+        answers.append({
+            "question_id": q["id"],
+            "answer": q["options"][0] if q["options"] else "True"
+        })
+        
+    submit_res = client.post(f"/api/v1/quizzes/{quiz_json['id']}/attempts", json={
+        "answers": answers
+    }, headers=st_headers)
+    assert submit_res.status_code == 200
+    submit_json = submit_res.json()
+    assert "score" in submit_json
+    assert "percentage" in submit_json
+    assert len(submit_json["results"]) == len(answers)
+
+    # 8. Verify BKT Mastery Overview
+    mastery_res = client.get("/api/v1/learning/mastery", headers=st_headers)
+    assert mastery_res.status_code == 200
+    mastery_json = mastery_res.json()
+    assert "overall_mastery" in mastery_json
+
+    # 9. Teacher Experience
+    # Register teacher
+    teacher_res = client.post("/api/v1/auth/register", json={
+        "email": "prof.sharma@eduverse.ai",
+        "password": "Password123!",
+        "full_name": "Prof. Sharma",
+        "role": "teacher"
+    })
+    assert teacher_res.status_code == 201
+    teacher_token = teacher_res.json()["access_token"]
+    tch_headers = {"Authorization": f"Bearer {teacher_token}"}
+
+    # Create classroom
+    class_res = client.post("/api/v1/classrooms", json={
+        "name": "Physics 101 - Mechanics",
+        "subject": "Physics"
+    }, headers=tch_headers)
+    assert class_res.status_code == 201
+    class_data = class_res.json()
+    invite_code = class_data["invite_code"]
+
+    # Student joins classroom
+    join_res = client.post(f"/api/v1/classrooms/join/{invite_code}", headers=st_headers)
+    assert join_res.status_code == 200
+
+    # Teacher inspects analytics
+    analytics_res = client.get(f"/api/v1/classrooms/{class_data['id']}/analytics", headers=tch_headers)
+    assert analytics_res.status_code == 200
+    analytics_json = analytics_res.json()
+    assert analytics_json["total_students"] == 1

@@ -8,6 +8,9 @@ interface UploadModalProps {
   onUploadSuccess: () => void;
 }
 
+const MAX_UPLOAD_SIZE_MB = 250;
+const MAX_UPLOAD_SIZE_BYTES = MAX_UPLOAD_SIZE_MB * 1024 * 1024;
+
 export const UploadModal: React.FC<UploadModalProps> = ({ isOpen, onClose, onUploadSuccess }) => {
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState<boolean>(false);
@@ -20,8 +23,8 @@ export const UploadModal: React.FC<UploadModalProps> = ({ isOpen, onClose, onUpl
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const selected = e.target.files[0];
-      if (selected.size > 50 * 1024 * 1024) {
-        setError('File size exceeds the 50MB maximum limit.');
+      if (selected.size > MAX_UPLOAD_SIZE_BYTES) {
+        setError(`File size exceeds the ${MAX_UPLOAD_SIZE_MB}MB maximum limit.`);
         return;
       }
       setFile(selected);
@@ -33,8 +36,8 @@ export const UploadModal: React.FC<UploadModalProps> = ({ isOpen, onClose, onUpl
     e.preventDefault();
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       const selected = e.dataTransfer.files[0];
-      if (selected.size > 50 * 1024 * 1024) {
-        setError('File size exceeds the 50MB maximum limit.');
+      if (selected.size > MAX_UPLOAD_SIZE_BYTES) {
+        setError(`File size exceeds the ${MAX_UPLOAD_SIZE_MB}MB maximum limit.`);
         return;
       }
       setFile(selected);
@@ -118,7 +121,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({ isOpen, onClose, onUpl
                   <UploadCloud className="w-6 h-6" />
                 </div>
                 <p className="font-bold text-sm text-slate-800">Drag & drop your educational document</p>
-                <p className="text-xs text-slate-500 mt-1">Supports PDF, PPTX, DOCX, TXT, Images, Spreadsheets (Max 50MB)</p>
+                <p className="text-xs text-slate-500 mt-1">Supports PDF, PPTX, DOCX, TXT, Images, Spreadsheets (Max {MAX_UPLOAD_SIZE_MB}MB)</p>
               </div>
             )}
           </div>

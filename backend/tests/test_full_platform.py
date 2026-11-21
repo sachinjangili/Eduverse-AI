@@ -257,3 +257,34 @@ def test_end_to_end_student_and_teacher_journey(client):
     assert analytics_res.status_code == 200
     analytics_json = analytics_res.json()
     assert analytics_json["total_students"] == 1
+
+
+def test_upload_size_limit_validation():
+    """Verifies that the increased file size limit (250MB) allows large documents but rejects oversized ones."""
+    from app.modules.documents.validator import validate_file_content
+    from fastapi import HTTPException
+    
+    class MockBytes(bytes):
+        def __new__(cls, size: int, header: bytes = b"%PDF-"):
+            return super().__new__(cls, header)
+        def __init__(self, size: int, header: bytes = b"%PDF-"):
+            self._size = size
+            self._header = header
+        def __len__(self):
+            return self._size
+        def startswith(self, prefix, *args):
+            return self._header.startswith(prefix)
+
+    # 1. 60MB file (exceeds old 50MB limit) is now accepted under 250MB limit
+    medium_large_pdf = MockBytes(60 * 1024 * 1024, b"%PDF-1.4")
+    ext, mime = validate_file_content(medium_large_pdf, "calculus_textbook.pdf")
+    assert ext == "pdf"
+    assert mime == "application/pdf"
+
+    # 2. 251MB file exceeds the 250MB limit and is rejected with HTTP 413
+    oversized_pdf = MockBytes(251 * 1024 * 1024, b"%PDF-1.4")
+    with pytest.raises(HTTPException) as exc_info:
+        validate_file_content(oversized_pdf, "oversized_archive.pdf")
+    assert exc_info.value.status_code == 413
+    assert "250MB" in exc_info.value.detail
+

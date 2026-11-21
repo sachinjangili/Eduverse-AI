@@ -36,7 +36,10 @@ class Settings(BaseSettings):
         default="./storage",
         description="Local private storage directory"
     )
-    MAX_UPLOAD_SIZE_MB: int = 50
+    MAX_UPLOAD_SIZE_MB: int = Field(
+        default=250,
+        description="Max upload file size in megabytes"
+    )
     ALLOWED_EXTENSIONS: List[str] = [
         "pdf", "docx", "doc", "pptx", "ppt", "txt", "md", "rtf",
         "png", "jpg", "jpeg", "webp", "bmp", "tiff",

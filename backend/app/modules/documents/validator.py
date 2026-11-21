@@ -82,7 +82,8 @@ def validate_file_content(file_bytes: bytes, filename: str) -> Tuple[str, str]:
             with zipfile.ZipFile(io.BytesIO(file_bytes)) as z:
                 total_uncompressed = sum(info.file_size for info in z.infolist())
                 ratio = total_uncompressed / max(len(file_bytes), 1)
-                if ratio > 50 and total_uncompressed > 100 * 1024 * 1024:
+                max_uncompressed = max(settings.MAX_UPLOAD_SIZE_MB * 4 * 1024 * 1024, 500 * 1024 * 1024)
+                if ratio > 50 and total_uncompressed > max_uncompressed:
                     raise HTTPException(
                         status_code=400,
                         detail="Security rejection: Detected suspicious ZIP compression ratio (possible ZIP bomb)."

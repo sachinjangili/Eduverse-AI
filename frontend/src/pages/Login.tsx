@@ -36,16 +36,6 @@ export const Login: React.FC = () => {
     }
   };
 
-  const handleDemoStudent = () => {
-    setEmail('student@eduverse.ai');
-    setPassword('Password123!');
-  };
-
-  const handleDemoTeacher = () => {
-    setEmail('prof.sharma@eduverse.ai');
-    setPassword('Password123!');
-  };
-
   return (
     <div className="min-h-screen login-bg-canvas flex items-center justify-center p-4 lg:p-10">
       <div className="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -167,29 +157,6 @@ export const Login: React.FC = () => {
                 {!isLoading && <ArrowRight className="w-4 h-4" />}
               </button>
             </form>
-
-            {/* Demo Fast Logins */}
-            <div className="mt-6 pt-5 border-t border-white/12">
-              <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center mb-3">
-                Quick Testing Accounts
-              </p>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={handleDemoStudent}
-                  className="py-2 px-3 bg-white/8 hover:bg-white/15 border border-white/15 rounded-xl text-slate-200 font-semibold text-[11px] transition-all cursor-pointer"
-                >
-                  Demo Student
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDemoTeacher}
-                  className="py-2 px-3 bg-white/8 hover:bg-white/15 border border-white/15 rounded-xl text-slate-200 font-semibold text-[11px] transition-all cursor-pointer"
-                >
-                  Demo Teacher
-                </button>
-              </div>
-            </div>
 
             <p className="text-center text-xs text-slate-300 mt-6">
               Don't have an account?{' '}

@@ -20,41 +20,11 @@ async def lifespan(app: FastAPI):
     logger.info("Database schema synchronized successfully.")
     
     os.makedirs(settings.STORAGE_DIR, exist_ok=True)
+    os.makedirs(os.path.join(settings.STORAGE_DIR, "documents"), exist_ok=True)
     os.makedirs(os.path.join(settings.STORAGE_DIR, "previews"), exist_ok=True)
     os.makedirs(os.path.join(settings.STORAGE_DIR, "assets"), exist_ok=True)
     os.makedirs(os.path.join(settings.STORAGE_DIR, "media"), exist_ok=True)
     logger.info(f"Storage directory initialized at: {settings.STORAGE_DIR}")
-
-    # Seed Demo Accounts if not present
-    try:
-        from app.core.database import SessionLocal
-        from app.database.models import User, StudentProfile, TeacherProfile
-        from app.core.security import hash_password
-        db = SessionLocal()
-        if not db.query(User).filter(User.email == "student@eduverse.ai").first():
-            demo_student = User(
-                email="student@eduverse.ai",
-                password_hash=hash_password("Password123!"),
-                full_name="Demo Student",
-                role="student"
-            )
-            db.add(demo_student)
-            db.flush()
-            db.add(StudentProfile(user_id=demo_student.id, education_level="Intermediate", grade="11"))
-        if not db.query(User).filter(User.email == "prof.sharma@eduverse.ai").first():
-            demo_teacher = User(
-                email="prof.sharma@eduverse.ai",
-                password_hash=hash_password("Password123!"),
-                full_name="Prof. Sharma",
-                role="teacher"
-            )
-            db.add(demo_teacher)
-            db.flush()
-            db.add(TeacherProfile(user_id=demo_teacher.id))
-        db.commit()
-        db.close()
-    except Exception as e:
-        logger.warning(f"Demo account seeding skipped: {e}")
 
     yield
     
@@ -65,9 +35,9 @@ app = FastAPI(
     title=settings.APP_NAME,
     description="Multimodal Adaptive AI Learning Platform API",
     version="1.0.0",
-    docs_url="/api/docs",
-    redoc_url="/api/redoc",
-    openapi_url="/api/openapi.json",
+    docs_url="/api/docs" if settings.DEBUG else None,
+    redoc_url="/api/redoc" if settings.DEBUG else None,
+    openapi_url="/api/openapi.json" if settings.DEBUG else None,
     lifespan=lifespan
 )
 
@@ -80,9 +50,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Mount local storage for assets in development
-if os.path.exists(settings.STORAGE_DIR):
-    app.mount("/storage", StaticFiles(directory=settings.STORAGE_DIR), name="storage")
+# Mount only safe public renderable sub-directories (never expose raw storage/documents!)
+previews_dir = os.path.join(settings.STORAGE_DIR, "previews")
+assets_dir_storage = os.path.join(settings.STORAGE_DIR, "assets")
+if os.path.exists(previews_dir):
+    app.mount("/storage/previews", StaticFiles(directory=previews_dir), name="storage_previews")
+if os.path.exists(assets_dir_storage):
+    app.mount("/storage/assets", StaticFiles(directory=assets_dir_storage), name="storage_assets")
 
 # Include API Router
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)

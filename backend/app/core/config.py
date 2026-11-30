@@ -1,5 +1,6 @@
 from typing import List, Optional
 import os
+import secrets
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field
 
@@ -65,3 +66,7 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+# Never allow the hardcoded development SECRET_KEY in production
+if settings.APP_ENV == "production" and "change-in-production" in settings.SECRET_KEY:
+    settings.SECRET_KEY = secrets.token_urlsafe(48)

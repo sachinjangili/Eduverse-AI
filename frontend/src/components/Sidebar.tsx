@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useTranslation } from '../utils/i18n';
 import {
   LayoutDashboard,
   FolderOpen,
@@ -10,64 +11,55 @@ import {
   Video,
   Award,
   TrendingUp,
-  GraduationCap
+  GraduationCap,
+  User
 } from 'lucide-react';
 
 export const Sidebar: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useTranslation(user?.preferred_language);
 
   const navItems = [
-    { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/library', label: 'Document Library', icon: FolderOpen },
-    { to: '/viewer', label: 'Document Viewer', icon: FileSearch },
-    { to: '/studio', label: 'Learning Studio', icon: Sparkles },
-    { to: '/tutor', label: 'AI Tutor & RAG', icon: MessageSquare },
-    { to: '/classroom', label: 'Virtual Classroom', icon: Video },
-    { to: '/quizzes', label: 'Assessment Center', icon: Award },
-    { to: '/mastery', label: 'Mastery & BKT', icon: TrendingUp },
+    { to: '/', label: t('nav_dashboard'), icon: LayoutDashboard },
+    { to: '/library', label: t('nav_library'), icon: FolderOpen },
+    { to: '/viewer', label: t('nav_viewer'), icon: FileSearch },
+    { to: '/studio', label: t('nav_studio'), icon: Sparkles },
+    { to: '/tutor', label: t('nav_tutor'), icon: MessageSquare },
+    { to: '/classroom', label: t('nav_classroom'), icon: Video },
+    { to: '/quizzes', label: t('nav_quizzes'), icon: Award },
+    { to: '/mastery', label: t('nav_mastery'), icon: TrendingUp },
+    { to: '/profile', label: t('nav_profile'), icon: User },
   ];
 
   if (user?.role === 'teacher' || user?.role === 'admin') {
-    navItems.push({ to: '/teacher', label: 'Teacher Workspace', icon: GraduationCap });
+    navItems.push({ to: '/teacher', label: t('nav_teacher'), icon: GraduationCap });
   }
 
   return (
-    <aside className="w-64 bg-white border-r border-slate-200 min-h-[calc(100vh-4rem)] p-4 flex flex-col justify-between shrink-0">
-      <div className="space-y-1.5">
-        <p className="px-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-          Platform Modules
-        </p>
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                  isActive
-                    ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-200'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                }`
-              }
-            >
-              <Icon className="w-4 h-4" />
-              <span>{item.label}</span>
-            </NavLink>
-          );
-        })}
-      </div>
-
-      {/* Grounded AI Badge */}
-      <div className="bg-gradient-to-br from-indigo-50/80 to-slate-50 p-3.5 rounded-xl border border-indigo-100/80">
-        <div className="flex items-center gap-2 text-indigo-700 font-bold text-xs mb-1">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>Source-Grounded AI</span>
-        </div>
-        <p className="text-[11px] text-slate-600 leading-relaxed">
-          Zero simulated data. Every explanation & assessment is anchored to your uploaded source material.
-        </p>
-      </div>
-    </aside>
+    <nav
+      aria-label="Spatial Navigation Dock"
+      className="spatial-dock rounded-2xl px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+    >
+      {navItems.map((item) => {
+        const Icon = item.icon;
+        return (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.to === '/'}
+            className={({ isActive }) =>
+              `flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all duration-200 shrink-0 ${
+                isActive
+                  ? 'bg-gradient-to-r from-teal-500 via-emerald-500 to-amber-500 text-slate-950 shadow-lg shadow-teal-500/25 font-extrabold'
+                  : 'text-slate-200 hover:text-white hover:bg-white/10'
+              }`
+            }
+          >
+            <Icon className="w-3.5 h-3.5 shrink-0" />
+            <span>{item.label}</span>
+          </NavLink>
+        );
+      })}
+    </nav>
   );
 };

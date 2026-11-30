@@ -41,6 +41,10 @@ class UserResponse(BaseModel):
     status: str
     education_level: Optional[str] = None
     grade: Optional[str] = None
+    board: Optional[str] = None
+    institution_name: Optional[str] = None
+    specialization: Optional[str] = None
+    learning_goals: Optional[str] = None
     preferred_language: Optional[str] = "en"
     explanation_language: Optional[str] = "en"
     narration_language: Optional[str] = "en"

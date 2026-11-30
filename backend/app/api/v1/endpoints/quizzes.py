@@ -16,6 +16,7 @@ from app.schemas.quiz import (
     QuizSubmitRequest, QuizResultResponse, QuestionResultResponse
 )
 from app.modules.learning_intelligence.bkt import bkt_engine
+from app.modules.assessment.engine import AssessmentEngine
 
 router = APIRouter()
 
@@ -27,8 +28,8 @@ def generate_assessment(
     db: Session = Depends(get_db)
 ):
     """
-    Generates a high-quality, concept-mapped assessment from actual source document material.
-    Includes conceptual MCQs, true/false, and numerical calculations.
+    Generates a high-quality, concept-mapped assessment strictly from actual source document material.
+    Includes conceptual MCQs, scenario problems, table data interpretation, and verified calculations.
     """
     doc = db.query(Document).filter(
         Document.id == req.document_id,
@@ -37,91 +38,18 @@ def generate_assessment(
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found.")
 
-    concepts = db.query(Concept).filter(Concept.document_id == doc.id).all()
-    equations = db.query(Equation).filter(Equation.document_id == doc.id).all()
-    blocks = db.query(DocumentBlock).filter(DocumentBlock.document_id == doc.id).limit(20).all()
-
-    # Create Quiz
+    # Create Quiz container
     quiz = Quiz(
         document_id=doc.id,
         title=f"Assessment: {doc.filename}",
         difficulty=req.difficulty,
-        time_limit_minutes=15
+        time_limit_minutes=max(10, req.question_count * 2)
     )
     db.add(quiz)
     db.flush()
 
-    # Generate Questions strictly from source entities
-    generated_questions = []
-
-    # 1. Numerical calculation question from extracted equation
-    if equations and req.include_numerical:
-        eq = equations[0]
-        work = eq.worked_example_json or {}
-        prompt = (
-            f"Using the verified relationship ${eq.latex}$, solve the following problem:\n"
-            f"Given: {work.get('given', 'Standard parameters')}. What is the calculated value?"
-        )
-        correct_ans = str(work.get('answer', '10'))
-        
-        # Build plausible distractors
-        q_obj = Question(
-            quiz_id=quiz.id,
-            concept_id=concepts[0].id if concepts else None,
-            question_type="numerical",
-            prompt=prompt,
-            options_json=[
-                correct_ans,
-                "Double the calculated value",
-                "Half the calculated value",
-                "Zero"
-            ],
-            answer_key=correct_ans,
-            explanation=f"Calculated using formula ${eq.latex}$. {work.get('calculation', '')}",
-            tolerance=0.05,
-            source_page=1
-        )
-        db.add(q_obj)
-        generated_questions.append(q_obj)
-
-    # 2. Conceptual Questions from concepts & blocks
-    for idx, c in enumerate(concepts[:max(1, req.question_count - len(generated_questions))]):
-        prompt = f"Which statement best describes the fundamental behavior of '{c.name}' in this material?"
-        correct = f"It governs the primary relationship defined in {c.description}."
-        d1 = f"It remains completely independent and unaffected by external changes."
-        d2 = f"It only applies under hypothetical non-physical conditions."
-        d3 = f"It is inversely related without any proportional scaling."
-
-        q_obj = Question(
-            quiz_id=quiz.id,
-            concept_id=c.id,
-            question_type="mcq",
-            prompt=prompt,
-            options_json=[correct, d1, d2, d3],
-            answer_key=correct,
-            explanation=f"Refer to the core definition of '{c.name}'. As described in the source text, it directly governs the system behavior.",
-            tolerance=0.0,
-            source_page=1
-        )
-        db.add(q_obj)
-        generated_questions.append(q_obj)
-
-    # 3. True/False question
-    if len(generated_questions) < req.question_count:
-        q_tf = Question(
-            quiz_id=quiz.id,
-            concept_id=concepts[0].id if concepts else None,
-            question_type="true_false",
-            prompt=f"True or False: In this subject, physical quantities must maintain consistent SI units across calculations.",
-            options_json=["True", "False"],
-            answer_key="True",
-            explanation="Dimensional consistency is a universal requirement in mathematical and scientific physics.",
-            tolerance=0.0,
-            source_page=1
-        )
-        db.add(q_tf)
-        generated_questions.append(q_tf)
-
+    # Generate grounded questions via AssessmentEngine
+    generated_questions = AssessmentEngine.generate_quiz_questions(quiz, doc, req, db)
     db.commit()
     db.refresh(quiz)
 

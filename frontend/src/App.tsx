@@ -13,6 +13,7 @@ import { VirtualClassroom } from './pages/VirtualClassroom';
 import { QuizCenter } from './pages/QuizCenter';
 import { MasteryDashboard } from './pages/MasteryDashboard';
 import { TeacherDashboard } from './pages/TeacherDashboard';
+import { Profile } from './pages/Profile';
 import { Loader2 } from 'lucide-react';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -60,6 +61,7 @@ export const App: React.FC = () => {
             <Route path="quizzes" element={<QuizCenter />} />
             <Route path="mastery" element={<MasteryDashboard />} />
             <Route path="teacher" element={<TeacherDashboard />} />
+            <Route path="profile" element={<Profile />} />
           </Route>
 
           {/* Catch-all */}

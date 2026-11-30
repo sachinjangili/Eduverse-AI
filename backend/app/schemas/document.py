@@ -61,6 +61,7 @@ class DocumentAssetResponse(BaseModel):
     alt_description: str
     confidence: float
     bbox: List[float] = []
+    metadata: Dict[str, Any] = {}
 
 
 class DocumentPageResponse(BaseModel):
@@ -69,6 +70,7 @@ class DocumentPageResponse(BaseModel):
     width: float
     height: float
     extraction_status: str
+    preview_storage_key: Optional[str] = None
     blocks: List[DocumentBlockResponse] = []
     assets: List[DocumentAssetResponse] = []
     equations: List[EquationResponse] = []

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api, DocumentItem, MasteryOverview, RecommendationItem } from '../services/api';
 import { UploadModal } from '../components/UploadModal';
+import { useTranslation } from '../utils/i18n';
 import {
   BookOpen,
   Sparkles,
@@ -13,12 +14,14 @@ import {
   CheckCircle,
   FileText,
   Clock,
-  Layers,
-  Award
+  Award,
+  Table as TableIcon,
+  Video
 } from 'lucide-react';
 
 export const Dashboard: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useTranslation(user?.preferred_language);
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [mastery, setMastery] = useState<MasteryOverview | null>(null);
   const [recommendations, setRecommendations] = useState<RecommendationItem[]>([]);
@@ -48,205 +51,235 @@ export const Dashboard: React.FC = () => {
   }, []);
 
   const recentDoc = documents[0];
+  const masteryPct = mastery ? Math.round(mastery.overall_mastery * 100) : 0;
+  const ringRadius = 40;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference - (masteryPct / 100) * ringCircumference;
 
   return (
-    <div className="space-y-8">
-      {/* Welcome Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-700 via-indigo-600 to-violet-700 text-white p-8 shadow-lg shadow-indigo-100">
-        <div className="relative z-10 max-w-2xl">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold text-indigo-100 mb-3 border border-white/10">
-            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-            Adaptive Knowledge Model Active
-          </span>
-          <h1 className="text-2xl lg:text-3xl font-extrabold tracking-tight">
-            Welcome back, {user?.full_name}!
-          </h1>
-          <p className="mt-2 text-indigo-100 text-sm leading-relaxed">
-            {user?.education_level || 'Intermediate'} Track • Grade {user?.grade || '11'} • Preferred Language:{' '}
-            <span className="font-bold uppercase">{user?.preferred_language || 'EN'}</span>
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
+    <div className="space-y-6 pb-12">
+      {/* Asymmetric Spatial Bento Top Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Hero Launchpad Tile (8 cols) */}
+        <div className="lg:col-span-8 spatial-card rounded-3xl p-7 lg:p-9 text-white flex flex-col justify-between relative overflow-hidden">
+          <div className="absolute -right-12 -top-12 w-64 h-64 rounded-full bg-teal-500/15 blur-3xl pointer-events-none" />
+          <div className="relative z-10">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-teal-500/15 text-xs font-bold text-teal-300 border border-teal-400/30 mb-4">
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              {t('hero_badge')}
+            </span>
+            <h1 className="text-3xl lg:text-4xl font-extrabold tracking-tight text-white">
+              {t('welcome_back')},{' '}
+              <span className="bg-gradient-to-r from-teal-300 via-emerald-300 to-amber-300 bg-clip-text text-transparent">
+                {user?.full_name}
+              </span>
+            </h1>
+            <p className="mt-3 text-slate-300 text-sm max-w-2xl leading-relaxed">
+              {t('hero_subtitle')}
+            </p>
+          </div>
+
+          <div className="mt-7 flex flex-wrap items-center gap-3.5 relative z-10">
             <button
               onClick={() => setIsUploadModalOpen(true)}
-              className="px-4 py-2 bg-white text-indigo-700 hover:bg-indigo-50 font-bold text-xs rounded-xl shadow-sm flex items-center gap-2 transition-all"
+              className="px-5 py-3 bg-gradient-to-r from-teal-500 via-emerald-500 to-amber-500 hover:from-teal-400 hover:to-amber-400 text-slate-950 font-extrabold text-xs rounded-2xl shadow-lg shadow-teal-500/25 transition-all flex items-center gap-2 cursor-pointer"
             >
               <UploadCloud className="w-4 h-4" />
-              Upload New Document
+              <span>{t('btn_upload')}</span>
             </button>
             <Link
               to="/library"
-              className="px-4 py-2 bg-indigo-800/60 hover:bg-indigo-800 text-white font-semibold text-xs rounded-xl border border-white/20 flex items-center gap-2 transition-all"
+              className="px-5 py-3 bg-white/10 hover:bg-white/18 text-white font-bold text-xs rounded-2xl border border-white/18 flex items-center gap-2 transition-all"
             >
-              <BookOpen className="w-4 h-4" />
-              Document Library
+              <BookOpen className="w-4 h-4 text-teal-300" />
+              <span>{t('btn_library')}</span>
             </Link>
           </div>
         </div>
-      </div>
 
-      {/* Metrics Row */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        {/* Overall Mastery Gauge */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-            <span>Overall BKT Mastery</span>
-            <TrendingUp className="w-4 h-4 text-indigo-600" />
-          </div>
-          <div className="my-3">
-            <div className="text-3xl font-black text-slate-900">
-              {mastery ? `${(mastery.overall_mastery * 100).toFixed(0)}%` : '0%'}
-            </div>
-            <div className="w-full bg-slate-100 rounded-full h-2 mt-2 overflow-hidden">
-              <div
-                className="bg-indigo-600 h-2 rounded-full transition-all duration-500"
-                style={{ width: `${mastery ? mastery.overall_mastery * 100 : 0}%` }}
+        {/* Radial Mastery Ring Tile (4 cols) */}
+        <div className="lg:col-span-4 spatial-card rounded-3xl p-7 text-white flex flex-col items-center justify-center text-center">
+          <p className="text-xs font-bold uppercase tracking-wider text-teal-300 mb-3">
+            {t('stat_mastery')}
+          </p>
+          <div className="relative w-28 h-28 flex items-center justify-center">
+            <svg className="w-28 h-28 -rotate-90" viewBox="0 0 100 100">
+              <circle
+                cx="50"
+                cy="50"
+                r={ringRadius}
+                stroke="rgba(255,255,255,0.1)"
+                strokeWidth="9"
+                fill="none"
               />
-            </div>
+              <circle
+                cx="50"
+                cy="50"
+                r={ringRadius}
+                stroke="url(#masteryGrad)"
+                strokeWidth="9"
+                strokeLinecap="round"
+                fill="none"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringOffset}
+                className="transition-all duration-700"
+              />
+              <defs>
+                <linearGradient id="masteryGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#2dd4bf" />
+                  <stop offset="100%" stopColor="#fbbf24" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <span className="absolute text-2xl font-extrabold text-white">{masteryPct}%</span>
           </div>
-          <p className="text-[11px] text-slate-500">Bayesian latent mastery probability</p>
-        </div>
-
-        {/* Uploaded Materials */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-            <span>Uploaded Materials</span>
-            <FileText className="w-4 h-4 text-blue-600" />
-          </div>
-          <div className="my-3">
-            <div className="text-3xl font-black text-slate-900">{documents.length}</div>
-            <p className="text-xs text-slate-600 mt-1">Processed & Indexed</p>
-          </div>
-          <Link to="/library" className="text-[11px] font-bold text-indigo-600 hover:underline flex items-center gap-1">
-            <span>View library</span>
+          <p className="text-[11px] text-slate-300 mt-3">Bayesian Knowledge Tracing (BKT)</p>
+          <Link
+            to="/mastery"
+            className="mt-2 text-xs font-bold text-amber-300 hover:text-amber-200 flex items-center gap-1"
+          >
+            <span>{t('nav_mastery')}</span>
             <ArrowRight className="w-3 h-3" />
           </Link>
         </div>
+      </div>
 
-        {/* Strong Concepts */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-            <span>Strong Concepts (≥75%)</span>
-            <CheckCircle className="w-4 h-4 text-emerald-600" />
+      {/* Bento Metrics Trio */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="spatial-card rounded-3xl p-6 text-white flex items-center justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{t('stat_materials')}</p>
+            <div className="text-3xl font-extrabold text-white mt-2">{documents.length}</div>
+            <Link to="/library" className="text-[11px] font-bold text-teal-300 hover:underline mt-2 inline-flex items-center gap-1">
+              <span>{t('btn_library')}</span>
+              <ArrowRight className="w-3 h-3" />
+            </Link>
           </div>
-          <div className="my-3">
-            <div className="text-3xl font-black text-emerald-600">
+          <div className="w-12 h-12 rounded-2xl bg-teal-500/15 border border-teal-400/30 flex items-center justify-center text-teal-300">
+            <FileText className="w-6 h-6" />
+          </div>
+        </div>
+
+        <div className="spatial-card rounded-3xl p-6 text-white flex items-center justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{t('stat_strong')}</p>
+            <div className="text-3xl font-extrabold text-emerald-400 mt-2">
               {mastery ? mastery.strong_concepts_count : 0}
             </div>
-            <p className="text-xs text-slate-600 mt-1">High retention verified</p>
+            <span className="text-[11px] text-slate-400 mt-2 inline-block">≥ 75% retention verified</span>
           </div>
-          <Link to="/mastery" className="text-[11px] font-bold text-emerald-700 hover:underline flex items-center gap-1">
-            <span>Inspect concept tree</span>
-            <ArrowRight className="w-3 h-3" />
-          </Link>
+          <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
+            <CheckCircle className="w-6 h-6" />
+          </div>
         </div>
 
-        {/* Remediation Needed */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-            <span>Diagnosed Weak Points</span>
-            <AlertTriangle className="w-4 h-4 text-amber-500" />
-          </div>
-          <div className="my-3">
-            <div className="text-3xl font-black text-amber-600">
+        <div className="spatial-card rounded-3xl p-6 text-white flex items-center justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{t('stat_gaps')}</p>
+            <div className="text-3xl font-extrabold text-amber-400 mt-2">
               {mastery ? mastery.weak_concepts_count : 0}
             </div>
-            <p className="text-xs text-slate-600 mt-1">Requiring targeted review</p>
+            <span className="text-[11px] text-slate-400 mt-2 inline-block">Auto-targeted study paths</span>
           </div>
-          <span className="text-[11px] text-slate-500">Auto-generated remedial paths</span>
+          <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
+            <AlertTriangle className="w-6 h-6" />
+          </div>
         </div>
       </div>
 
-      {/* Continue Learning Card */}
+      {/* Continue Learning Bento Panel */}
       {recentDoc && (
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+        <div className="spatial-card rounded-3xl p-6 lg:p-7 text-white">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-indigo-600" />
-              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Continue Learning</h2>
+              <Clock className="w-4 h-4 text-teal-300" />
+              <h2 className="text-xs font-bold text-teal-300 uppercase tracking-wider">
+                {t('continue_learning')}
+              </h2>
             </div>
-            <span
-              className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                recentDoc.processing_status === 'READY'
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-amber-50 text-amber-700 border border-amber-200'
-              }`}
-            >
+            <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
               {recentDoc.processing_status}
             </span>
           </div>
 
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-slate-50/70 p-5 rounded-xl border border-slate-200/60">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 bg-white/5 p-5 rounded-2xl border border-white/10">
             <div>
-              <h3 className="font-bold text-slate-900 text-base">{recentDoc.filename}</h3>
-              <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-slate-500">
-                <span>{recentDoc.total_pages} Pages / Slides</span>
-                <span>•</span>
-                <span>{(recentDoc.file_size / (1024 * 1024)).toFixed(2)} MB</span>
-                <span>•</span>
-                <span>Multimodal IR Ready</span>
+              <h3 className="font-extrabold text-white text-lg">{recentDoc.filename}</h3>
+              <div className="flex flex-wrap items-center gap-2.5 mt-2 text-xs text-slate-300">
+                <span className="bg-white/10 px-2.5 py-1 rounded-lg">{recentDoc.total_pages} Pages</span>
+                <span className="bg-white/10 px-2.5 py-1 rounded-lg">
+                  {(recentDoc.file_size / (1024 * 1024)).toFixed(2)} MB
+                </span>
+                {recentDoc.quality_report_json?.total_tables_detected ? (
+                  <span className="bg-teal-500/20 text-teal-200 px-2.5 py-1 rounded-lg flex items-center gap-1 font-bold">
+                    <TableIcon className="w-3 h-3" />
+                    {recentDoc.quality_report_json.total_tables_detected} Tables
+                  </span>
+                ) : null}
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
               <Link
                 to={`/viewer?id=${recentDoc.id}`}
-                className="px-3.5 py-2 bg-white text-slate-700 hover:bg-slate-100 font-bold text-xs rounded-xl border border-slate-200 shadow-2xs transition-all"
+                className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl border border-white/15 transition-all"
               >
-                Inspect Content
+                {t('inspect_content')}
               </Link>
               <Link
                 to={`/studio?id=${recentDoc.id}`}
-                className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs shadow-indigo-200 flex items-center gap-1.5 transition-all"
+                className="px-4 py-2.5 bg-teal-500 hover:bg-teal-400 text-slate-950 font-extrabold text-xs rounded-xl flex items-center gap-1.5 transition-all"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Learning Studio</span>
+                <span>{t('learning_studio')}</span>
               </Link>
               <Link
-                to={`/tutor?id=${recentDoc.id}`}
-                className="px-3.5 py-2 bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs rounded-xl shadow-xs shadow-violet-200 transition-all"
+                to={`/classroom`}
+                className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl border border-white/15 flex items-center gap-1.5 transition-all"
               >
-                Ask Tutor
+                <Video className="w-3.5 h-3.5 text-amber-300" />
+                <span>{t('nav_classroom')}</span>
               </Link>
               <Link
                 to={`/quizzes?id=${recentDoc.id}`}
-                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs shadow-emerald-200 flex items-center gap-1.5 transition-all"
+                className="px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs rounded-xl flex items-center gap-1.5 transition-all"
               >
                 <Award className="w-3.5 h-3.5" />
-                <span>Take Quiz</span>
+                <span>{t('take_quiz')}</span>
               </Link>
             </div>
           </div>
         </div>
       )}
 
-      {/* Adaptive Remediation Recommendations */}
+      {/* Adaptive Recommendations */}
       {recommendations.length > 0 && (
-        <div className="bg-amber-50/60 rounded-2xl border border-amber-200/80 p-6">
+        <div className="spatial-card rounded-3xl p-6 lg:p-7 text-white">
           <div className="flex items-center gap-2 mb-4">
-            <AlertTriangle className="w-4 h-4 text-amber-600" />
-            <h2 className="text-sm font-bold text-amber-900 uppercase tracking-wider">
-              Adaptive Remediation Recommendations
+            <AlertTriangle className="w-4 h-4 text-amber-300" />
+            <h2 className="text-xs font-bold text-amber-300 uppercase tracking-wider">
+              {t('remediation_title')}
             </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {recommendations.map((rec) => (
-              <div key={rec.id} className="bg-white p-4 rounded-xl border border-amber-200/80 shadow-xs flex flex-col justify-between">
+              <div key={rec.id} className="bg-white/5 p-5 rounded-2xl border border-white/10 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-bold text-slate-900 text-xs">{rec.title}</span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="font-bold text-white text-xs">{rec.title}</span>
+                    <span className="text-[10px] font-bold uppercase text-amber-300 bg-amber-500/15 px-2.5 py-0.5 rounded-full border border-amber-400/30">
                       {rec.action_type}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 leading-relaxed mt-1.5">{rec.reason}</p>
+                  <p className="text-xs text-slate-300 leading-relaxed mt-1">{rec.reason}</p>
                 </div>
-                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-slate-500">Concept: {rec.concept_name}</span>
+                <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between">
+                  <span className="text-[11px] text-slate-400">{rec.concept_name}</span>
                   <Link
                     to={recentDoc ? `/studio?id=${recentDoc.id}` : '/library'}
-                    className="text-xs font-bold text-indigo-600 hover:underline flex items-center gap-1"
+                    className="text-xs font-bold text-teal-300 hover:text-teal-200 flex items-center gap-1"
                   >
-                    <span>Remediate Now</span>
+                    <span>{t('remediate_now')}</span>
                     <ArrowRight className="w-3 h-3" />
                   </Link>
                 </div>
@@ -256,7 +289,6 @@ export const Dashboard: React.FC = () => {
         </div>
       )}
 
-      {/* Upload Modal */}
       <UploadModal
         isOpen={isUploadModalOpen}
         onClose={() => setIsUploadModalOpen(false)}

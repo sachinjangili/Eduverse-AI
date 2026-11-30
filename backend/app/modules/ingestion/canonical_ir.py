@@ -45,6 +45,19 @@ class CanonicalChart(BaseModel):
     source_crop_key: Optional[str] = None
 
 
+class CanonicalTable(BaseModel):
+    table_id: str
+    page_number: int
+    headers: List[str] = []
+    rows: List[List[str]] = []
+    row_count: int = 0
+    col_count: int = 0
+    markdown: str = ""
+    bbox: List[float] = []
+    confidence: float = 1.0
+    crop_storage_key: Optional[str] = None
+
+
 class CanonicalPage(BaseModel):
     page_number: int  # 1-indexed
     width: float = 595.0
@@ -55,6 +68,7 @@ class CanonicalPage(BaseModel):
     assets: List[CanonicalAsset] = []
     equations: List[CanonicalEquation] = []
     charts: List[CanonicalChart] = []
+    tables: List[CanonicalTable] = []
 
 
 class CanonicalChapter(BaseModel):

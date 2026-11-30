@@ -288,3 +288,90 @@ def test_upload_size_limit_validation():
     assert exc_info.value.status_code == 413
     assert "250MB" in exc_info.value.detail
 
+
+def test_scanned_visual_pdf_ingestion_and_preview(client):
+    """
+    Verifies that image-only, scanned, or handwritten PDFs (with 0 native text blocks)
+    are successfully ingested: high-res previews rendered, chapters synthesized,
+    chunks created for RAG retrieval, and preview_storage_key returned in API.
+    """
+    # 1. Register student
+    reg = client.post("/api/v1/auth/register", json={
+        "email": "visualstudent@eduverse.ai",
+        "full_name": "Visual Learner",
+        "password": "Password123!",
+        "role": "student"
+    })
+    token = reg.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # 2. Create in-memory blank/image-only PDF (no digital text blocks)
+    doc = pymupdf.open()
+    # Create 3 pages with drawings/shapes, no text
+    for i in range(3):
+        p = doc.new_page(width=595, height=842)
+        # Draw a rectangle to simulate handwritten diagram
+        p.draw_rect(pymupdf.Rect(50, 50, 200, 200), color=(0, 0, 1), fill=(0.9, 0.9, 1))
+    scanned_pdf_bytes = doc.tobytes()
+    doc.close()
+
+    # 3. Upload document
+    upload_res = client.post(
+        "/api/v1/documents/upload",
+        files={"file": ("SQL Handwritten Notes.pdf", io.BytesIO(scanned_pdf_bytes), "application/pdf")},
+        headers=headers
+    )
+    assert upload_res.status_code == 202
+    doc_id = upload_res.json()["id"]
+
+    # 4. Trigger processing job
+    process_document_job(doc_id)
+
+    # 5. Inspect structure API response
+    struct_res = client.get(f"/api/v1/documents/{doc_id}/structure", headers=headers)
+    assert struct_res.status_code == 200
+    struct_json = struct_res.json()
+
+    assert struct_json["total_pages"] == 3
+    assert len(struct_json["pages"]) == 3
+    # Check that preview_storage_key is present on pages
+    for page in struct_json["pages"]:
+        assert page["preview_storage_key"] is not None
+        assert "previews/" in page["preview_storage_key"]
+        # Check that page has at least one descriptive block
+        assert len(page["blocks"]) >= 1
+
+    # Check that chapters and concepts were synthesized
+    assert len(struct_json["chapters"]) >= 1
+    for ch in struct_json["chapters"]:
+        assert len(ch["concepts"]) >= 1
+
+    # Check quality report
+    q_report = struct_json["quality_report"]
+    assert q_report.get("is_scanned_or_handwritten") is True
+    assert q_report.get("document_type") == "scanned_handwritten_visual"
+
+    # 6. Test AI Tutor with this visual document & verify in-depth explanation + video scenes
+    tutor_res = client.post("/api/v1/tutor/ask", json={
+        "document_id": doc_id,
+        "question": "Explain INNER JOIN vs LEFT JOIN in SQL with syntax and examples",
+        "language": "en"
+    }, headers=headers)
+    assert tutor_res.status_code == 200
+    tutor_json = tutor_res.json()
+    assert "citations" in tutor_json
+    assert len(tutor_json["citations"]) >= 1
+    # Verify in-depth pedagogical sections
+    assert "Conceptual Foundation" in tutor_json["answer"]
+    assert "JOIN" in tutor_json["answer"]
+    assert "Common" in tutor_json["answer"] or "Misconceptions" in tutor_json["answer"]
+    # Verify synchronized video lesson scenes generated
+    assert "video_scenes" in tutor_json
+    assert len(tutor_json["video_scenes"]) == 4
+    for scene in tutor_json["video_scenes"]:
+        assert "title" in scene
+        assert "script" in scene
+        assert "visual_plan" in scene
+        assert scene["duration_seconds"] > 0
+
+

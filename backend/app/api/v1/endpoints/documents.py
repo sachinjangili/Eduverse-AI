@@ -50,7 +50,13 @@ async def upload_document(
         Document.checksum == checksum
     ).first()
     
-    if existing_doc and existing_doc.processing_status != "FAILED":
+    if existing_doc:
+        chunk_count = db.query(DocumentChunk).filter(DocumentChunk.document_id == existing_doc.id).count()
+        if existing_doc.processing_status in ["FAILED", "UPLOADED"] or chunk_count == 0:
+            existing_doc.processing_status = "UPLOADED"
+            existing_doc.error_message = None
+            db.commit()
+            background_tasks.add_task(process_document_job, existing_doc.id)
         return existing_doc
 
     # Save to private sandboxed storage
@@ -151,6 +157,7 @@ def get_document_structure(
             width=p.width,
             height=p.height,
             extraction_status=p.extraction_status,
+            preview_storage_key=p.preview_storage_key,
             blocks=[
                 DocumentBlockResponse(
                     id=b.id,
@@ -169,7 +176,8 @@ def get_document_structure(
                     caption=a.caption,
                     alt_description=a.alt_description,
                     confidence=a.confidence,
-                    bbox=a.bbox_json or []
+                    bbox=a.bbox_json or [],
+                    metadata=a.metadata_json or {}
                 ) for a in assets
             ],
             equations=[

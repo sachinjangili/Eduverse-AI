@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { BookOpen, AlertCircle, Loader2 } from 'lucide-react';
+import { BookOpen, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
 
 export const Register: React.FC = () => {
   const navigate = useNavigate();
@@ -42,18 +42,18 @@ export const Register: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white rounded-3xl p-8 shadow-2xl border border-slate-100 my-8">
+    <div className="min-h-screen login-bg-canvas flex items-center justify-center p-4">
+      <div className="max-w-md w-full glass-dark rounded-3xl p-8 text-white my-8">
         <div className="text-center mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white mx-auto mb-3 shadow-lg shadow-indigo-200">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 via-indigo-500 to-violet-600 flex items-center justify-center text-white mx-auto mb-3 shadow-lg shadow-cyan-500/25 ring-1 ring-white/25">
             <BookOpen className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Create Eduverse Account</h1>
-          <p className="text-xs text-slate-500 mt-1">Personalized, source-grounded learning</p>
+          <h1 className="text-2xl font-extrabold text-white tracking-tight">Create Eduverse Account</h1>
+          <p className="text-xs text-slate-300 mt-1">Personalized, source-grounded multimodal learning</p>
         </div>
 
         {error && (
-          <div className="mb-5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+          <div className="mb-5 p-3 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -61,52 +61,52 @@ export const Register: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+            <label className="block text-xs font-bold text-slate-200 mb-1">Full Name</label>
             <input
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Sachin Kumar"
               required
-              className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-hidden focus:border-indigo-600"
+              className="w-full px-4 py-2.5 bg-white/10 border border-white/15 rounded-xl text-xs text-white placeholder:text-slate-400 focus:outline-hidden focus:border-cyan-400"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Email Address</label>
+            <label className="block text-xs font-bold text-slate-200 mb-1">Email Address</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="sachin@domain.com"
               required
-              className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-hidden focus:border-indigo-600"
+              className="w-full px-4 py-2.5 bg-white/10 border border-white/15 rounded-xl text-xs text-white placeholder:text-slate-400 focus:outline-hidden focus:border-cyan-400"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Password</label>
+            <label className="block text-xs font-bold text-slate-200 mb-1">Password</label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               required
-              className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-hidden focus:border-indigo-600"
+              className="w-full px-4 py-2.5 bg-white/10 border border-white/15 rounded-xl text-xs text-white placeholder:text-slate-400 focus:outline-hidden focus:border-cyan-400"
             />
           </div>
 
           {/* Role Picker */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">I am a</label>
+            <label className="block text-xs font-bold text-slate-200 mb-1">I am a</label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setRole('student')}
-                className={`py-2 text-xs font-bold rounded-xl border transition-all ${
+                className={`py-2 text-xs font-bold rounded-xl border transition-all cursor-pointer ${
                   role === 'student'
-                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                    : 'bg-slate-50 border-slate-200 text-slate-700'
+                    ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white border-transparent shadow-md'
+                    : 'bg-white/8 border-white/15 text-slate-300 hover:bg-white/15'
                 }`}
               >
                 Student
@@ -114,10 +114,10 @@ export const Register: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setRole('teacher')}
-                className={`py-2 text-xs font-bold rounded-xl border transition-all ${
+                className={`py-2 text-xs font-bold rounded-xl border transition-all cursor-pointer ${
                   role === 'teacher'
-                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                    : 'bg-slate-50 border-slate-200 text-slate-700'
+                    ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white border-transparent shadow-md'
+                    : 'bg-white/8 border-white/15 text-slate-300 hover:bg-white/15'
                 }`}
               >
                 Teacher / Educator
@@ -129,40 +129,39 @@ export const Register: React.FC = () => {
           {role === 'student' && (
             <div className="grid grid-cols-2 gap-2.5 pt-1">
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Education Level</label>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">Level</label>
                 <select
                   value={educationLevel}
                   onChange={(e) => setEducationLevel(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-hidden"
+                  className="w-full px-3 py-2 bg-white/10 border border-white/15 rounded-xl text-xs text-white focus:outline-hidden [&>option]:text-slate-900"
                 >
                   <option value="School">School (6-10)</option>
-                  <option value="Intermediate">Intermediate (11-12)</option>
-                  <option value="College">College / Engineering</option>
-                  <option value="Competitive">Competitive Exam</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="College">College / B.Tech</option>
+                  <option value="Competitive">Competitive Exams</option>
                 </select>
               </div>
-
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Class / Grade</label>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">Class / Year</label>
                 <input
                   type="text"
                   value={grade}
                   onChange={(e) => setGrade(e.target.value)}
-                  placeholder="11"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-hidden"
+                  placeholder="11th"
+                  className="w-full px-3 py-2 bg-white/10 border border-white/15 rounded-xl text-xs text-white focus:outline-hidden"
                 />
               </div>
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Preferred Language</label>
+            <label className="block text-xs font-bold text-slate-200 mb-1">Preferred Language</label>
             <select
               value={preferredLanguage}
               onChange={(e) => setPreferredLanguage(e.target.value)}
-              className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-hidden"
+              className="w-full px-3.5 py-2.5 bg-white/10 border border-white/15 rounded-xl text-xs text-white focus:outline-hidden [&>option]:text-slate-900"
             >
-              <option value="en">English</option>
+              <option value="en">English (EN)</option>
               <option value="te">తెలుగు (Telugu)</option>
               <option value="hi">हिन्दी (Hindi)</option>
             </select>
@@ -171,17 +170,18 @@ export const Register: React.FC = () => {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition-all disabled:opacity-50 mt-3"
+            className="w-full py-3 bg-gradient-to-r from-cyan-500 via-indigo-600 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 transition-all disabled:opacity-50 mt-3 cursor-pointer"
           >
             {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-            <span>Complete Registration</span>
+            <span>Create Account</span>
+            {!isLoading && <ArrowRight className="w-4 h-4" />}
           </button>
         </form>
 
-        <p className="text-center text-xs text-slate-500 mt-5">
-          Already registered?{' '}
-          <Link to="/login" className="font-bold text-indigo-600 hover:underline">
-            Sign In
+        <p className="text-center text-xs text-slate-300 mt-6">
+          Already have an account?{' '}
+          <Link to="/login" className="font-bold text-cyan-300 hover:underline">
+            Sign in
           </Link>
         </p>
       </div>

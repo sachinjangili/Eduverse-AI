@@ -126,6 +126,7 @@ def get_current_user_profile(
 ):
     """Retrieves full profile for currently logged-in user."""
     profile = current_user.student_profile
+    teacher_prof = current_user.teacher_profile
     return UserResponse(
         id=current_user.id,
         email=current_user.email,
@@ -134,6 +135,10 @@ def get_current_user_profile(
         status=current_user.status,
         education_level=profile.education_level if profile else None,
         grade=profile.grade if profile else None,
+        board=profile.board if profile else None,
+        learning_goals=profile.learning_goals if profile else None,
+        institution_name=teacher_prof.institution_name if teacher_prof else None,
+        specialization=teacher_prof.specialization if teacher_prof else None,
         preferred_language=profile.preferred_language if profile else "en",
         explanation_language=profile.explanation_language if profile else "en",
         narration_language=profile.narration_language if profile else "en",

@@ -8,6 +8,7 @@ interface AuthContextType {
   login: (credentials: any) => Promise<void>;
   register: (data: any) => Promise<void>;
   logout: () => void;
+  updateProfile: (data: any) => Promise<void>;
   updatePreferences: (prefs: any) => Promise<void>;
 }
 
@@ -62,13 +63,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     window.location.href = '/login';
   };
 
+  const updateProfile = async (data: any) => {
+    const updated = await api.updateProfile(data);
+    setUser(updated);
+  };
+
   const updatePreferences = async (prefs: any) => {
     const updated = await api.updatePreferences(prefs);
     setUser(updated);
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, isLoading, login, register, logout, updatePreferences }}>
+    <AuthContext.Provider value={{ user, token, isLoading, login, register, logout, updateProfile, updatePreferences }}>
       {children}
     </AuthContext.Provider>
   );

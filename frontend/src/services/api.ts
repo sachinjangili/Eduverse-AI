@@ -8,6 +8,10 @@ export interface User {
   status: string;
   education_level?: string;
   grade?: string;
+  board?: string;
+  institution_name?: string;
+  specialization?: string;
+  learning_goals?: string;
   preferred_language: string;
   explanation_language: string;
   narration_language: string;
@@ -47,6 +51,7 @@ export interface DocumentStructure {
     width: number;
     height: number;
     extraction_status?: string;
+    preview_storage_key?: string;
     blocks: Array<{
       id: string;
       block_type: string;
@@ -61,6 +66,15 @@ export interface DocumentStructure {
       caption: string;
       alt_description: string;
       confidence: number;
+      bbox?: number[];
+      metadata?: {
+        headers?: string[];
+        rows?: string[][];
+        markdown?: string;
+        row_count?: number;
+        col_count?: number;
+        diagram_type?: string;
+      };
     }>;
     equations: Array<{
       id: string;
@@ -96,6 +110,14 @@ export interface TutorResponse {
   language: string;
   formula_breakdowns: any[];
   suggested_followups: string[];
+  video_scenes?: Array<{
+    id: string;
+    scene_index: number;
+    title: string;
+    script: string;
+    visual_plan: any;
+    duration_seconds: number;
+  }>;
 }
 
 export interface LessonData {
@@ -239,10 +261,19 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
   });
 
   if (response.status === 401) {
-    localStorage.removeItem('eduverse_token');
-    localStorage.removeItem('eduverse_user');
-    window.location.href = '/login';
-    throw new Error('Unauthorized');
+    let detail = 'Invalid credentials or session expired.';
+    try {
+      const errJson = await response.json();
+      if (errJson.detail) detail = errJson.detail;
+    } catch (_) {}
+    if (!endpoint.startsWith('/auth/login') && !endpoint.startsWith('/auth/register')) {
+      localStorage.removeItem('eduverse_token');
+      localStorage.removeItem('eduverse_user');
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
+    }
+    throw new Error(detail);
   }
 
   if (!response.ok) {
@@ -268,6 +299,7 @@ export const api = {
   register: (data: any) => request<any>('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
   login: (data: any) => request<any>('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
   getMe: () => request<User>('/auth/me'),
+  updateProfile: (data: any) => request<User>('/users/profile', { method: 'PUT', body: JSON.stringify(data) }),
   updatePreferences: (data: any) => request<User>('/users/preferences', { method: 'PUT', body: JSON.stringify(data) }),
 
   // Documents

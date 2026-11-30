@@ -100,6 +100,31 @@ def test_user_registration_and_login(client):
     assert updated_json["explanation_language"] == "te"
     assert updated_json["subtitle_language"] == "te"
 
+    # 6. Update Full Profile (Name, Academic details, board, learning goals)
+    profile_update_data = {
+        "full_name": "Sachin J. Kumar",
+        "education_level": "College",
+        "grade": "B.Tech 3rd Year",
+        "board": "JNTU",
+        "learning_goals": "Master SQL, Database Query Optimization, and Algorithms"
+    }
+    prof_res = client.put("/api/v1/users/profile", json=profile_update_data, headers=headers)
+    assert prof_res.status_code == 200
+    prof_json = prof_res.json()
+    assert prof_json["full_name"] == "Sachin J. Kumar"
+    assert prof_json["education_level"] == "College"
+    assert prof_json["grade"] == "B.Tech 3rd Year"
+    assert prof_json["board"] == "JNTU"
+    assert prof_json["learning_goals"] == "Master SQL, Database Query Optimization, and Algorithms"
+
+    # 7. Verify GET /api/v1/auth/me returns the updated profile
+    me_after = client.get("/api/v1/auth/me", headers=headers)
+    assert me_after.status_code == 200
+    me_after_json = me_after.json()
+    assert me_after_json["full_name"] == "Sachin J. Kumar"
+    assert me_after_json["board"] == "JNTU"
+    assert me_after_json["learning_goals"] == "Master SQL, Database Query Optimization, and Algorithms"
+
 
 def test_invalid_login_credentials(client):
     res = client.post("/api/v1/auth/login", json={

@@ -24,6 +24,7 @@ class TutorQuestionResponse(BaseModel):
     language: str = "en"
     formula_breakdowns: List[Dict[str, Any]] = []
     suggested_followups: List[str] = []
+    video_scenes: Optional[List[Dict[str, Any]]] = None
 
 
 class AssetExplainRequest(BaseModel):

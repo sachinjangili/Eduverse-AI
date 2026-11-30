@@ -1,0 +1,9 @@
+node_modules
+backend/venv
+backend/.pytest_cache
+backend/__pycache__
+backend/eduverse.db
+backend/storage
+.git
+.DS_Store
+*.log

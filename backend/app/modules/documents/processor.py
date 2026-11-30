@@ -141,7 +141,7 @@ def process_document_job(document_id: str):
                 db.add(blk)
                 page_full_text.append(b.text)
 
-            # Assets (Figures, Charts, Diagrams)
+            # Assets (Figures, Charts, Diagrams, Tables)
             for a in p.assets:
                 ast = DocumentAsset(
                     document_id=doc.id,
@@ -155,6 +155,8 @@ def process_document_job(document_id: str):
                     metadata_json=a.metadata
                 )
                 db.add(ast)
+                if a.asset_type == "table" and a.metadata.get("markdown"):
+                    page_full_text.append(f"### Data Table (Page {p.page_number})\n{a.metadata['markdown']}")
 
             # Equations
             for eq in p.equations:
@@ -203,11 +205,27 @@ def process_document_job(document_id: str):
                         metadata_json={
                             "page_number": p.page_number,
                             "equations_count": len(p.equations),
-                            "assets_count": len(p.assets)
+                            "assets_count": len(p.assets),
+                            "is_content_page": p.extraction_status != "SKIPPED_NON_CONTENT"
                         }
                     )
                     db.add(chunk)
                     chunk_idx += 1
+            else:
+                chunk = DocumentChunk(
+                    document_id=doc.id,
+                    page_number=p.page_number,
+                    chunk_index=chunk_idx,
+                    content=f"Document: {doc.filename}\nPage {p.page_number} of {canonical_doc.total_pages}\nVisual handwritten notes, diagrams, and figures for {doc.filename}.",
+                    metadata_json={
+                        "page_number": p.page_number,
+                        "equations_count": len(p.equations),
+                        "assets_count": len(p.assets),
+                        "is_visual_page": True
+                    }
+                )
+                db.add(chunk)
+                chunk_idx += 1
 
         # Stage 5: READY
         doc.total_pages = canonical_doc.total_pages

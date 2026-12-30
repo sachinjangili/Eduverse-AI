@@ -1,6 +1,7 @@
 import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, status
+from pathlib import Path
+from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -53,10 +54,11 @@ app.add_middleware(
 # Mount only safe public renderable sub-directories (never expose raw storage/documents!)
 previews_dir = os.path.join(settings.STORAGE_DIR, "previews")
 assets_dir_storage = os.path.join(settings.STORAGE_DIR, "assets")
-if os.path.exists(previews_dir):
-    app.mount("/storage/previews", StaticFiles(directory=previews_dir), name="storage_previews")
-if os.path.exists(assets_dir_storage):
-    app.mount("/storage/assets", StaticFiles(directory=assets_dir_storage), name="storage_assets")
+# Directories are created during lifespan. Register both mounts even on the first
+# clean startup, when the storage directory does not exist yet.
+app.mount("/storage/previews", StaticFiles(directory=previews_dir, check_dir=False), name="storage_previews")
+app.mount("/storage/assets", StaticFiles(directory=assets_dir_storage, check_dir=False), name="storage_assets")
+
 
 # Include API Router
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
@@ -99,7 +101,12 @@ if os.path.isdir(FRONTEND_DIST_DIR):
 
     @app.get("/{full_path:path}", include_in_schema=False)
     def serve_spa(full_path: str):
-        file_path = os.path.join(FRONTEND_DIST_DIR, full_path)
-        if full_path and os.path.isfile(file_path):
+        if full_path == "api" or full_path.startswith(("api/", "storage/")):
+            raise HTTPException(status_code=404, detail="Not found.")
+        root_dir = Path(FRONTEND_DIST_DIR).resolve()
+        file_path = (root_dir / full_path).resolve()
+        if not file_path.is_relative_to(root_dir):
+            raise HTTPException(status_code=404, detail="Not found.")
+        if full_path and file_path.is_file():
             return FileResponse(file_path)
-        return FileResponse(os.path.join(FRONTEND_DIST_DIR, "index.html"))
+        return FileResponse(root_dir / "index.html")

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, DocumentItem, TutorResponse } from '../services/api';
 import { MathView } from '../components/MathView';
 import { VideoPlayer, VideoScene } from '../components/VideoPlayer';
@@ -21,7 +21,9 @@ interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  citations?: any[];
+  citations?: TutorResponse['citations'];
+  documentId?: string;
+  evidenceCoverage?: number;
   formula_breakdowns?: any[];
   suggested_followups?: string[];
   video_scenes?: VideoScene[];
@@ -93,6 +95,8 @@ export const TutorChat: React.FC = () => {
         role: 'assistant',
         content: res.answer,
         citations: res.citations,
+        documentId: selectedDocId,
+        evidenceCoverage: res.confidence,
         formula_breakdowns: res.formula_breakdowns,
         suggested_followups: res.suggested_followups,
         video_scenes: res.video_scenes as VideoScene[] | undefined,
@@ -126,7 +130,7 @@ export const TutorChat: React.FC = () => {
               Multimodal AI Tutor & Video Classroom
             </h1>
             <p className="text-xs text-slate-500 font-medium">
-              Source-grounded multimodal RAG, 5-part academic breakdowns & narrated video lessons
+              Document excerpts, clearly labeled study explanations and narrated video lessons
             </p>
           </div>
         </div>
@@ -170,7 +174,7 @@ export const TutorChat: React.FC = () => {
               <div>
                 <h3 className="font-extrabold text-slate-900 text-lg">Ask Anything & Watch Video Explanations</h3>
                 <p className="text-xs text-slate-500 mt-1.5 leading-relaxed font-normal">
-                  The AI Tutor retrieves grounded evidence from your document, provides in-depth academic breakdowns, and generates synchronized narrated video lessons with speech synthesis and dynamic visual scenes.
+                  Ask questions about your uploaded material. The tutor shows relevant source pages, separates supplementary study context, and acknowledges when evidence is insufficient.
                 </p>
               </div>
 
@@ -209,6 +213,14 @@ export const TutorChat: React.FC = () => {
                       : 'bg-white border border-slate-200/90 text-slate-800 rounded-bl-xs space-y-4 shadow-xs'
                   }`}
                 >
+                  {m.role === 'assistant' && m.evidenceCoverage !== undefined && (
+                    <div className="flex items-center gap-2" role="status">
+                      <span className={`rounded-full px-3 py-1 text-[10px] font-bold ${m.evidenceCoverage === 0 ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}`}>
+                        {m.evidenceCoverage === 0 ? 'Insufficient source evidence' : 'Source evidence retrieved'}
+                      </span>
+                      {m.evidenceCoverage > 0 && <span className="text-[10px] text-slate-500" title="Query-term coverage, not a calibrated accuracy score">Lexical match {Math.round(m.evidenceCoverage * 100)}%</span>}
+                    </div>
+                  )}
                   <div className="whitespace-pre-line leading-relaxed font-sans">{m.content}</div>
 
                   {/* Watch Video Explanation Action Pill */}
@@ -238,13 +250,15 @@ export const TutorChat: React.FC = () => {
                   {m.citations && m.citations.length > 0 && (
                     <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-2 items-center">
                       <span className="text-[10px] uppercase font-bold text-slate-400">Source Evidence:</span>
-                      {m.citations.map((c: any, ci: number) => (
-                        <span
+                      {m.citations.map((c, ci) => (
+                        <Link
                           key={ci}
-                          className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-indigo-700 font-bold text-[10px] shadow-2xs"
+                          to={`/viewer?id=${encodeURIComponent(m.documentId || selectedDocId)}&page=${c.page_number}`}
+                          title={c.snippet}
+                          className="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 focus:outline-indigo-500 font-bold text-[10px] shadow-2xs"
                         >
-                          Page {c.page_number}
-                        </span>
+                          Open page {c.page_number}
+                        </Link>
                       ))}
                     </div>
                   )}

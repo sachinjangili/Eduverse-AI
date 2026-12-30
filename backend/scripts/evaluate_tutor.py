@@ -8,6 +8,7 @@ import json
 import os
 import re
 import time
+from urllib.parse import urlparse
 
 
 QUESTIONS = [
@@ -88,7 +89,8 @@ def run(base_url: str, token: str, timeout: int, cleanup: bool) -> dict:
     api = base_url.rstrip("/") + "/api/v1"
     headers = {"Authorization": "Bearer " + token}
     document_id = None
-    with httpx.Client(timeout=30.0, headers=headers) as client:
+    is_local = urlparse(base_url).hostname in {"127.0.0.1", "localhost", "::1"}
+    with httpx.Client(timeout=30.0, headers=headers, trust_env=not is_local) as client:
         try:
             upload = client.post(api + "/documents/upload", files={
                 "file": ("synthetic_database_handout.pdf", synthetic_pdf(), "application/pdf")

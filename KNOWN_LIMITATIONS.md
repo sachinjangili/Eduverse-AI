@@ -38,3 +38,8 @@
 ## 4. Unsupported & Legacy Formats
 - **Unsupported Formats:** Proprietary DRM-protected eBooks (`.azw`, `.lit`), legacy password-protected files, macro-enabled documents (`.docm`, `.xlsm`) with malicious scripts.
 - **Behavior:** The upload guard inspects magic bytes and MIME headers. When an unsupported or encrypted file is encountered, the platform rejects it immediately with an informative error message and a suggested standard format conversion (e.g., *"Please export this file as standard PDF or DOCX"*).
+
+
+## Tutor evidence limits
+
+The default tutor uses lexical coverage and BM25, excludes generated visual placeholders and unsupported chunks, cites actual pages, and distinguishes source excerpts from supplemental teaching explanations. Query-term coverage is not a calibrated accuracy probability or semantic entailment check. The isolated demo uses synthetic documents and no paid APIs; do not treat this as a verified public production deployment.

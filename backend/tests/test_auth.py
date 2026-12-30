@@ -132,3 +132,14 @@ def test_invalid_login_credentials(client):
         "password": "WrongPassword"
     })
     assert res.status_code == 401
+
+
+def test_public_registration_rejects_admin_role(client):
+    result = client.post("/api/v1/auth/register", json={
+        "email": "privilege-test@example.com",
+        "password": "TestOnly123!",
+        "full_name": "Test User",
+        "role": "admin",
+    })
+    assert result.status_code == 400
+    assert "access_token" not in result.json()

@@ -139,7 +139,9 @@ def process_document_job(document_id: str):
                     order_index=b.order_index
                 )
                 db.add(blk)
-                page_full_text.append(b.text)
+                # Visual-note text is a generated page anchor, not transcribed source evidence.
+                if b.block_type != "visual_note":
+                    page_full_text.append(b.text)
 
             # Assets (Figures, Charts, Diagrams, Tables)
             for a in p.assets:
@@ -206,7 +208,8 @@ def process_document_job(document_id: str):
                             "page_number": p.page_number,
                             "equations_count": len(p.equations),
                             "assets_count": len(p.assets),
-                            "is_content_page": p.extraction_status != "SKIPPED_NON_CONTENT"
+                            "is_content_page": p.extraction_status != "SKIPPED_NON_CONTENT",
+                            "grounding_eligible": p.extraction_status != "SKIPPED_NON_CONTENT"
                         }
                     )
                     db.add(chunk)
@@ -221,7 +224,8 @@ def process_document_job(document_id: str):
                         "page_number": p.page_number,
                         "equations_count": len(p.equations),
                         "assets_count": len(p.assets),
-                        "is_visual_page": True
+                        "is_visual_page": True,
+                        "grounding_eligible": False
                     }
                 )
                 db.add(chunk)

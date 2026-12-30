@@ -46,3 +46,6 @@ frontend/dist/
 .idea/
 *.swp
 .DS_Store
+
+# Local Python environments
+.venv/

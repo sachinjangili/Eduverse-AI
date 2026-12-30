@@ -33,6 +33,8 @@ import {
 
 export const DocumentViewer: React.FC = () => {
   const [searchParams] = useSearchParams();
+  const requestedDocId = searchParams.get('id') || '';
+  const requestedPage = Number(searchParams.get('page')) || 1;
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [selectedDocId, setSelectedDocId] = useState<string>(searchParams.get('id') || '');
   const [structure, setStructure] = useState<DocumentStructure | null>(null);
@@ -86,8 +88,9 @@ export const DocumentViewer: React.FC = () => {
         setIsLoading(true);
         const struct = await api.getDocumentStructure(selectedDocId);
         setStructure(struct);
-        setCurrentPageNum(1);
-        setPageInput('1');
+        const initialPage = selectedDocId === requestedDocId ? Math.max(1, Math.min(struct.total_pages || 1, Math.floor(requestedPage))) : 1;
+        setCurrentPageNum(initialPage);
+        setPageInput(String(initialPage));
         // Default to equations or tables if available
         const hasTables = struct.pages.some((p) => p.assets?.some((a) => a.asset_type === 'table'));
         const hasEqs = struct.pages.some((p) => p.equations && p.equations.length > 0);
@@ -105,7 +108,7 @@ export const DocumentViewer: React.FC = () => {
       }
     }
     loadStructure();
-  }, [selectedDocId]);
+  }, [selectedDocId, requestedDocId, requestedPage]);
 
   const currentPage = structure?.pages.find((p) => p.page_number === currentPageNum);
 

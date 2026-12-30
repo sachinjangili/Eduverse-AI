@@ -351,7 +351,7 @@ def test_scanned_visual_pdf_ingestion_and_preview(client):
     assert q_report.get("is_scanned_or_handwritten") is True
     assert q_report.get("document_type") == "scanned_handwritten_visual"
 
-    # 6. Test AI Tutor with this visual document & verify in-depth explanation + video scenes
+    # 6. A blank drawing has visual previews but no source text to support a SQL explanation.
     tutor_res = client.post("/api/v1/tutor/ask", json={
         "document_id": doc_id,
         "question": "Explain INNER JOIN vs LEFT JOIN in SQL with syntax and examples",
@@ -359,19 +359,77 @@ def test_scanned_visual_pdf_ingestion_and_preview(client):
     }, headers=headers)
     assert tutor_res.status_code == 200
     tutor_json = tutor_res.json()
-    assert "citations" in tutor_json
-    assert len(tutor_json["citations"]) >= 1
-    # Verify in-depth pedagogical sections
-    assert "Conceptual Foundation" in tutor_json["answer"]
-    assert "JOIN" in tutor_json["answer"]
-    assert "Common" in tutor_json["answer"] or "Misconceptions" in tutor_json["answer"]
-    # Verify synchronized video lesson scenes generated
-    assert "video_scenes" in tutor_json
-    assert len(tutor_json["video_scenes"]) == 4
-    for scene in tutor_json["video_scenes"]:
-        assert "title" in scene
-        assert "script" in scene
-        assert "visual_plan" in scene
-        assert scene["duration_seconds"] > 0
+    assert "does not contain sufficient evidence" in tutor_json["answer"]
+    assert tutor_json["citations"] == []
+    assert tutor_json["confidence"] == 0.0
+    assert tutor_json["video_scenes"] == []
 
 
+
+
+def test_synthetic_grounding_scorecard_and_duplicate_upload(client, monkeypatch):
+    from scripts.evaluate_tutor import QUESTIONS, score_response, synthetic_pdf
+    from app.modules.tutor import engine
+
+    # Exercise the deterministic local tutor; tests never use a paid LLM.
+    monkeypatch.setattr(engine, "_call_external_llm", lambda *args, **kwargs: None)
+    reg = client.post("/api/v1/auth/register", json={
+        "email": "grounding-test@example.com",
+        "password": "TestOnly123!",
+        "full_name": "Synthetic Learner",
+        "role": "student",
+    })
+    assert reg.status_code == 201
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+    data = synthetic_pdf()
+    def upload():
+        return client.post("/api/v1/documents/upload",
+                           files={"file": ("synthetic_handout.pdf", data, "application/pdf")},
+                           headers=headers)
+
+    uploaded = upload()
+    assert uploaded.status_code == 202
+    doc_id = uploaded.json()["id"]
+    process_document_job(doc_id)
+    document = client.get(f"/api/v1/documents/{doc_id}", headers=headers)
+    assert document.json()["processing_status"] == "READY"
+    assert document.json()["total_pages"] == 2
+
+    duplicate = upload()
+    assert duplicate.status_code == 202
+    assert duplicate.json()["id"] == doc_id
+    assert len(client.get("/api/v1/documents", headers=headers).json()) == 1
+
+    for case in QUESTIONS:
+        res = client.post("/api/v1/tutor/ask", json={
+            "document_id": doc_id,
+            "question": case["question"],
+            "language": "en",
+        }, headers=headers)
+        assert res.status_code == 200
+        payload = res.json()
+        result = score_response(case, payload)
+        assert result["pass_indicator"], result
+        if case["page"] is None:
+            assert payload["citations"] == []
+            assert payload["video_scenes"] == []
+            assert payload["confidence"] == 0.0
+        else:
+            citations = [c["page_number"] for c in payload["citations"] if c["asset_type"] == "text"]
+            assert citations == [case["page"]]
+            assert "Supplemental study explanation" in payload["answer"]
+            assert len(payload["video_scenes"]) == 4
+
+    second_user = client.post("/api/v1/auth/register", json={
+        "email": "another-grounding-test@example.com",
+        "password": "TestOnly123!",
+        "full_name": "Another Learner",
+        "role": "student",
+    })
+    other_headers = {"Authorization": f"Bearer {second_user.json()['access_token']}"}
+    denied = client.post("/api/v1/tutor/ask", json={
+        "document_id": doc_id,
+        "question": "What is a primary key?",
+        "language": "en",
+    }, headers=other_headers)
+    assert denied.status_code == 404

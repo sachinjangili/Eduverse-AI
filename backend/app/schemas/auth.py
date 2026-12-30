@@ -6,7 +6,7 @@ class UserRegister(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=6, description="Password must be at least 6 characters")
     full_name: str = Field(..., min_length=2)
-    role: str = Field(default="student", description="Role: student, teacher, or admin")
+    role: str = Field(default="student", description="Public registration role: student or teacher")
     education_level: Optional[str] = "Intermediate"
     grade: Optional[str] = "11"
     preferred_language: Optional[str] = "en"

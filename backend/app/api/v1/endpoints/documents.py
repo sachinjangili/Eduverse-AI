@@ -12,7 +12,7 @@ from app.core.permissions import get_current_user
 from app.core.security import calculate_sha256
 from app.database.models import (
     User, Document, DocumentPage, DocumentBlock, DocumentAsset,
-    Equation, Chart, Chapter, Concept, AuditLog
+    Equation, Chart, Chapter, Concept, AuditLog, DocumentChunk
 )
 from app.modules.documents.storage import storage
 from app.modules.documents.validator import validate_file_content, sanitize_filename

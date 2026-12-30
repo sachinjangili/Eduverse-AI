@@ -20,7 +20,7 @@ class TutorQuestionRequest(BaseModel):
 class TutorQuestionResponse(BaseModel):
     answer: str
     citations: List[SourceCitation] = []
-    confidence: float = 1.0
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0, description="Lexical query coverage; not a calibrated answer-accuracy score")
     language: str = "en"
     formula_breakdowns: List[Dict[str, Any]] = []
     suggested_followups: List[str] = []

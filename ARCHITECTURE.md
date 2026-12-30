@@ -1,5 +1,7 @@
 # EDUVERSE AI — System Architecture & Design Specification
 
+> This original design describes the target architecture. The implemented default tutor uses BM25 lexical retrieval, source excerpts and a conservative lexical-support check; dense embedding retrieval and distributed deployment are not verified. See [local verification](docs/DEMO.md).
+
 ---
 
 ## 1. High-Level Architecture Overview

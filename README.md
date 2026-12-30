@@ -67,9 +67,21 @@ docker-compose.yml   alternative multi-container configuration
 render.yaml          deployment blueprint
 ~~~
 
+## Quick demo (no paid hosting)
+
+Run a disposable localhost demo with a synthetic PDF and temporary learner account:
+
+~~~bash
+PYTHON_BIN=python3.12 bash scripts/demo_local.sh
+~~~
+
+Use the printed URL and temporary credentials. Ctrl+C stops the server and clears the demo data. Pass `--verify-only` to run the live smoke test and exit. See [demo walkthrough and measured verification results](docs/DEMO.md).
+
+![Measured synthetic evaluation and bundle improvement](docs/evaluation-results.svg)
+
 ## Local setup
 
-Requirements: a Python environment compatible with the pinned dependencies in `backend/requirements.txt`, Node.js compatible with the frontend's Vite version, npm and Git. The earlier local setup used Python 3.14; the repository's Dockerfiles use different Python versions. Validate compatibility before deploying.
+Requirements: a Python environment compatible with the pinned dependencies in `backend/requirements.txt`, Node.js compatible with the frontend's Vite version, npm and Git. Python 3.12.16 and Node 24 were verified for dependencies, backend tests, frontend build and the isolated local demo. Docker and public hosting were not tested.
 
 ~~~bash
 git clone https://github.com/sachinjangili/Eduverse-AI.git
@@ -126,7 +138,7 @@ cd backend
 python -m pytest tests/
 ~~~
 
-The test suite includes authentication, document extraction and platform scenarios. Run it in your environment for a current result.
+The test suite covers authentication, document extraction, duplicate upload, ownership, tutor evidence, and platform journeys. GitHub Actions runs the full suite and frontend build/lint.
 
 The root Dockerfile builds the frontend and serves it with FastAPI on one port. Its prerequisites and compatibility should be verified before using it as a live demo. The Render blueprint uses free hosting and local SQLite; persistent accounts, uploads and progress require durable storage. Do not use development credentials or sensitive documents for a public demo.
 
@@ -154,15 +166,15 @@ cd backend
 python -m unittest discover -s tests/unit -v
 ~~~
 
-A GitHub Actions workflow runs these small checks. They do not replace the full pytest suite or a live API evaluation.
+GitHub Actions runs both these small checks and the full application checks.
 
 ## Demo and future improvements
 
 No maintained public demo is documented. A short screen recording showing upload, cited answer, quiz and review recommendation would make the local workflow easy to review.
 
-- Add a CI workflow for backend tests, frontend build and lint.
+- Expand the regression suite and reduce existing lint warnings.
 - Align Python/Node versions and dependency locks across local and Docker builds.
-- Evaluate answer grounding, unsupported questions and citation accuracy using a synthetic PDF.
+- Expand the five-question evaluation into more domains and languages.
 - Isolate demo data, enforce production configuration and document durable storage.
 
 See [known limitations](KNOWN_LIMITATIONS.md), [architecture](ARCHITECTURE.md) and [project requirements](PROJECT_REQUIREMENTS.md).

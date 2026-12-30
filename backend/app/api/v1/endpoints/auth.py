@@ -13,7 +13,9 @@ router = APIRouter()
 
 @router.post("/register", response_model=Token, status_code=status.HTTP_201_CREATED)
 def register(user_in: UserRegister, db: Session = Depends(get_db)):
-    """Registers a new student, teacher, or admin user."""
+    """Registers a student or teacher; privileged accounts require provisioning."""
+    if user_in.role not in ("student", "teacher"):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Choose a student or teacher account.")
     existing_user = db.query(User).filter(User.email == user_in.email).first()
     if existing_user:
         raise HTTPException(
@@ -26,7 +28,7 @@ def register(user_in: UserRegister, db: Session = Depends(get_db)):
         email=user_in.email,
         password_hash=hashed_pwd,
         full_name=user_in.full_name,
-        role=user_in.role if user_in.role in ["student", "teacher", "admin"] else "student",
+        role=user_in.role,
         status="active"
     )
     db.add(user)

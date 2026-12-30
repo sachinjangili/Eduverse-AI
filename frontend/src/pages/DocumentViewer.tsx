@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { api, DocumentItem, DocumentStructure } from '../services/api';
+import { ProtectedDocumentImage } from '../components/ProtectedDocumentImage';
 import { MathView } from '../components/MathView';
 import {
   FileSearch,
@@ -158,12 +159,6 @@ export const DocumentViewer: React.FC = () => {
         loading: false,
       });
     }
-  };
-
-  const formatAssetUrl = (storageKey: string) => {
-    if (!storageKey) return '';
-    const cleanKey = storageKey.replace(/^\/+/, '');
-    return `/storage/${cleanKey}`;
   };
 
   const handleCopyTableMarkdown = (tableId: string, markdown: string) => {
@@ -381,8 +376,8 @@ export const DocumentViewer: React.FC = () => {
                   <div className="flex flex-col items-center justify-center w-full">
                     {currentPage?.preview_storage_key ? (
                       <div className="relative group max-w-full">
-                        <img
-                          src={formatAssetUrl(currentPage.preview_storage_key)}
+                        <ProtectedDocumentImage
+                          documentId={selectedDocId} storageKey={currentPage.preview_storage_key}
                           alt={`Page ${currentPageNum}`}
                           style={{
                             transform: `scale(${zoomLevel / 100})`,
@@ -437,8 +432,8 @@ export const DocumentViewer: React.FC = () => {
                     {/* Visual Preview */}
                     <div className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200 overflow-hidden flex items-center justify-center">
                       {currentPage?.preview_storage_key ? (
-                        <img
-                          src={formatAssetUrl(currentPage.preview_storage_key)}
+                        <ProtectedDocumentImage
+                          documentId={selectedDocId} storageKey={currentPage.preview_storage_key}
                           alt={`Page ${currentPageNum}`}
                           className="max-w-full h-auto rounded-lg object-contain max-h-[500px]"
                         />
@@ -690,8 +685,8 @@ export const DocumentViewer: React.FC = () => {
                               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                                 Optical Crop from PDF:
                               </p>
-                              <img
-                                src={formatAssetUrl(tbl.storage_key)}
+                              <ProtectedDocumentImage
+                                documentId={selectedDocId} storageKey={tbl.storage_key}
                                 alt="Table Crop"
                                 className="max-h-36 max-w-full rounded-lg border border-slate-200 shadow-2xs object-contain"
                               />
@@ -781,8 +776,8 @@ export const DocumentViewer: React.FC = () => {
 
                           {ast.storage_key && (
                             <div className="bg-slate-50 rounded-xl border border-slate-200 p-2 flex items-center justify-center overflow-hidden">
-                              <img
-                                src={formatAssetUrl(ast.storage_key)}
+                              <ProtectedDocumentImage
+                                documentId={selectedDocId} storageKey={ast.storage_key}
                                 alt={ast.alt_description || ast.caption}
                                 className="max-h-48 max-w-full object-contain rounded-lg shadow-2xs"
                               />

@@ -245,6 +245,19 @@ function getAuthHeader(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+export async function fetchDocumentImage(documentId: string, storageKey: string, signal: AbortSignal): Promise<Blob> {
+  const query = new URLSearchParams({ key: storageKey });
+  const response = await fetch(`${API_BASE_URL}/documents/${encodeURIComponent(documentId)}/rendered-image?${query}`, {
+    headers: getAuthHeader(),
+    signal,
+    cache: 'no-store',
+  });
+  if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) {
+    throw new Error('Document image is unavailable.');
+  }
+  return response.blob();
+}
+
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const headers = {
     ...getAuthHeader(),

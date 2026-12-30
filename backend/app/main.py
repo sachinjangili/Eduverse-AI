@@ -45,20 +45,11 @@ app = FastAPI(
 # CORS configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"] if settings.DEBUG else settings.CORS_ORIGINS,
+    allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Mount only safe public renderable sub-directories (never expose raw storage/documents!)
-previews_dir = os.path.join(settings.STORAGE_DIR, "previews")
-assets_dir_storage = os.path.join(settings.STORAGE_DIR, "assets")
-# Directories are created during lifespan. Register both mounts even on the first
-# clean startup, when the storage directory does not exist yet.
-app.mount("/storage/previews", StaticFiles(directory=previews_dir, check_dir=False), name="storage_previews")
-app.mount("/storage/assets", StaticFiles(directory=assets_dir_storage, check_dir=False), name="storage_assets")
-
 
 # Include API Router
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)

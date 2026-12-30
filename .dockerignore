@@ -7,3 +7,12 @@ backend/storage
 .git
 .DS_Store
 *.log
+
+**/.env
+**/.env.*
+**/.venv
+**/venv
+**/*.db
+**/*.sqlite3
+**/storage
+**/__pycache__

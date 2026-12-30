@@ -1,5 +1,6 @@
 import os
 import shutil
+from pathlib import Path
 from typing import Optional, BinaryIO
 from fastapi import HTTPException
 from app.core.config import settings
@@ -19,14 +20,15 @@ class StorageManager:
 
     def _get_secure_path(self, relative_key: str) -> str:
         """Resolves path and prevents directory traversal attacks."""
-        clean_key = os.path.normpath(relative_key).lstrip("/\\")
-        target_path = os.path.abspath(os.path.join(self.base_dir, clean_key))
-        if not target_path.startswith(self.base_dir):
+        base = Path(self.base_dir).resolve()
+        key = Path(relative_key)
+        target = (base / key).resolve()
+        if key.is_absolute() or not target.is_relative_to(base) or target == base:
             raise HTTPException(
                 status_code=400,
                 detail="Security violation: Directory traversal attempt detected."
             )
-        return target_path
+        return str(target)
 
     def save_file(self, relative_key: str, file_bytes: bytes) -> str:
         """Saves bytes to storage key."""

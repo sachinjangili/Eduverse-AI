@@ -49,3 +49,6 @@ frontend/dist/
 
 # Local Python environments
 .venv/
+
+.env.*
+!.env.example

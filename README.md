@@ -140,7 +140,7 @@ python -m pytest tests/
 
 The test suite covers authentication, document extraction, duplicate upload, ownership, tutor evidence, and platform journeys. GitHub Actions runs the full suite and frontend build/lint.
 
-The root Dockerfile builds the frontend and serves it with FastAPI on one port. Its prerequisites and compatibility should be verified before using it as a live demo. The Render blueprint uses free hosting and local SQLite; persistent accounts, uploads and progress require durable storage. Do not use development credentials or sensitive documents for a public demo.
+The root Dockerfile builds the frontend and serves it with FastAPI on one port. Its prerequisites and compatibility should be verified before using it as a live demo. The Render blueprint uses free hosting and local SQLite; persistent accounts, uploads and progress require durable storage. Do not use development credentials or sensitive documents for a public demo. [Security and deployment configuration](SECURITY.md) explains mandatory environment variables and limitations.
 
 ## Reproducible tutor quality evaluation
 

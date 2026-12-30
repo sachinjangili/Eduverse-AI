@@ -2,7 +2,7 @@ from typing import List, Optional
 import os
 import secrets
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field
+from pydantic import Field, model_validator
 
 
 class Settings(BaseSettings):
@@ -19,8 +19,8 @@ class Settings(BaseSettings):
     
     # Security
     SECRET_KEY: str = Field(
-        default="eduverse-ai-super-secret-development-key-change-in-production-2026",
-        description="JWT secret signing key"
+        default="",
+        description="JWT secret signing key; set a stable random value in production"
     )
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
@@ -65,8 +65,23 @@ class Settings(BaseSettings):
     DEFAULT_NARRATION_VOICE: str = "en-US-Standard"
 
 
-settings = Settings()
+    @model_validator(mode="after")
+    def validate_security(self):
+        production = self.APP_ENV.lower() == "production"
+        if not self.SECRET_KEY:
+            if production:
+                raise ValueError("Production requires an explicitly configured SECRET_KEY.")
+            self.SECRET_KEY = secrets.token_urlsafe(48)
+        if len(self.SECRET_KEY) < 32 or any(
+            marker in self.SECRET_KEY.lower()
+            for marker in ("change-me", "change-in-production", "replace-me")
+        ):
+            raise ValueError("SECRET_KEY must be a strong, random value of at least 32 characters.")
+        if production and self.DEBUG:
+            raise ValueError("Production requires DEBUG=false.")
+        if "*" in self.CORS_ORIGINS:
+            raise ValueError("CORS_ORIGINS must contain explicit origins, not a wildcard.")
+        return self
 
-# Never allow the hardcoded development SECRET_KEY in production
-if settings.APP_ENV == "production" and "change-in-production" in settings.SECRET_KEY:
-    settings.SECRET_KEY = secrets.token_urlsafe(48)
+
+settings = Settings()

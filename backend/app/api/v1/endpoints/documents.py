@@ -1,13 +1,15 @@
 import io
+from pathlib import Path
 from typing import List, Optional
 from fastapi import (
     APIRouter, Depends, HTTPException, UploadFile, File,
     BackgroundTasks, status
 )
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import Response, StreamingResponse, FileResponse
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.config import settings
 from app.core.permissions import get_current_user
 from app.core.security import calculate_sha256
 from app.database.models import (
@@ -37,7 +39,9 @@ async def upload_document(
     Accepts educational file, validates magic bytes and MIME,
     persists to sandboxed storage, and kicks off asynchronous ingestion.
     """
-    file_bytes = await file.read()
+    file_bytes = await file.read(settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024 + 1)
+    if len(file_bytes) > settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Upload exceeds configured size limit.")
     clean_filename = sanitize_filename(file.filename or "upload")
     
     # Validation guard: checks magic bytes, extension, size, zip bomb
@@ -110,6 +114,40 @@ def get_document_status(
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found.")
     return doc
+
+
+@router.get("/{document_id}/rendered-image")
+def get_rendered_image(
+    document_id: str,
+    key: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Serve only a registered raster preview/asset of an owned document."""
+    doc = db.query(Document).filter(
+        Document.id == document_id, Document.owner_id == current_user.id
+    ).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Image not found.")
+    if not key.startswith(("previews/", "assets/")):
+        raise HTTPException(status_code=404, detail="Image not found.")
+    page = db.query(DocumentPage.id).filter(
+        DocumentPage.document_id == doc.id, DocumentPage.preview_storage_key == key
+    ).first()
+    asset = db.query(DocumentAsset.id).filter(
+        DocumentAsset.document_id == doc.id, DocumentAsset.storage_key == key
+    ).first()
+    if not (page or asset):
+        raise HTTPException(status_code=404, detail="Image not found.")
+    path = Path(storage.get_absolute_path(key))
+    image_types = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+                   ".webp": "image/webp", ".bmp": "image/bmp"}
+    content_type = image_types.get(path.suffix.lower())
+    if not content_type or not path.is_file():
+        raise HTTPException(status_code=404, detail="Image not found.")
+    return FileResponse(path, media_type=content_type,
+                        headers={"Cache-Control": "private, no-store",
+                                 "X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/{document_id}/structure", response_model=DocumentStructureResponse)

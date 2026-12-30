@@ -113,9 +113,14 @@ def main() -> None:
                     if len(pages) != 2:
                         raise RuntimeError("Expected two synthetic pages.")
                     preview_key = pages[0].get("preview_storage_key")
-                    preview = client.get("/storage/" + preview_key) if preview_key else None
+                    preview = client.get(f"/api/v1/documents/{doc_id}/rendered-image", params={"key": preview_key}, headers=headers) if preview_key else None
                     if preview is None or preview.status_code != 200 or not preview.headers.get("content-type", "").startswith("image/"):
                         raise RuntimeError("A first-start document preview was unavailable.")
+
+                    if client.get(f"/api/v1/documents/{doc_id}/rendered-image", params={"key": preview_key}).status_code not in (401, 403):
+                        raise RuntimeError("Private preview accepted an unauthenticated request.")
+                    if client.get("/storage/" + preview_key).status_code != 404:
+                        raise RuntimeError("Legacy public preview path remains accessible.")
 
                     # Do not expose the access token or internal identifiers.
                     result.pop("synthetic_document_id", None)

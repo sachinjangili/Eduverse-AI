@@ -433,3 +433,14 @@ def test_synthetic_grounding_scorecard_and_duplicate_upload(client, monkeypatch)
         "language": "en",
     }, headers=other_headers)
     assert denied.status_code == 404
+    structure = client.get(f"/api/v1/documents/{doc_id}/structure", headers=headers).json()
+    key = structure["pages"][0]["preview_storage_key"]
+    url = f"/api/v1/documents/{doc_id}/rendered-image"
+    image = client.get(url, params={"key": key}, headers=headers)
+    assert image.status_code == 200
+    assert image.headers["content-type"].startswith("image/")
+    assert image.headers["cache-control"] == "private, no-store"
+    assert client.get(url, params={"key": key}).status_code in (401, 403)
+    assert client.get(url, params={"key": key}, headers=other_headers).status_code == 404
+    assert client.get(url, params={"key": "previews/../documents/secret.pdf"}, headers=headers).status_code == 404
+    assert client.get("/storage/" + key).status_code == 404

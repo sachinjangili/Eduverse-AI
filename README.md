@@ -130,6 +130,32 @@ The test suite includes authentication, document extraction and platform scenari
 
 The root Dockerfile builds the frontend and serves it with FastAPI on one port. Its prerequisites and compatibility should be verified before using it as a live demo. The Render blueprint uses free hosting and local SQLite; persistent accounts, uploads and progress require durable storage. Do not use development credentials or sensitive documents for a public demo.
 
+## Reproducible tutor quality evaluation
+
+The repository includes a five-question evaluation using a synthetic two-page database handout. Three questions check keyword evidence and page citations; two check whether the tutor acknowledges missing evidence. This is a diagnostic scorecard, not a claim that the current tutor passes or that keyword matches guarantee correct answers.
+
+Start the local development server, then run the evaluation using a development account's access token (do not commit the token):
+
+~~~bash
+cd backend
+read -s 'EDUVERSE_EVAL_TOKEN?Development access token: '
+echo
+export EDUVERSE_EVAL_TOKEN
+python -m scripts.evaluate_tutor --cleanup
+unset EDUVERSE_EVAL_TOKEN
+~~~
+
+The evaluation prints per-case results, separates answer and deferral indicators, and optionally removes only the synthetic document it uploaded. Review the actual answers manually for accuracy. By default it targets localhost; use a test account and test server.
+
+Run the small dependency-free BKT and scorecard checks:
+
+~~~bash
+cd backend
+python -m unittest discover -s tests/unit -v
+~~~
+
+A GitHub Actions workflow runs these small checks. They do not replace the full pytest suite or a live API evaluation.
+
 ## Demo and future improvements
 
 No maintained public demo is documented. A short screen recording showing upload, cited answer, quiz and review recommendation would make the local workflow easy to review.

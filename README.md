@@ -1,90 +1,142 @@
-# EDUVERSE AI
-### Multimodal, Adaptive AI Learning Platform
+# Eduverse AI
 
-[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688.svg?style=flat&logo=fastapi)](https://fastapi.tiangolo.com)
-[![React](https://img.shields.io/badge/Frontend-React%2019-61DAFB.svg?style=flat&logo=react)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6.svg?style=flat&logo=typescript)](https://www.typescriptlang.org)
-[![TailwindCSS](https://img.shields.io/badge/Styles-Tailwind%20v4-38B2AC.svg?style=flat&logo=tailwind-css)](https://tailwindcss.com)
-[![Tests](https://img.shields.io/badge/Tests-15%2F15%20Passing-success.svg)](backend/tests)
+**Personal project · Full-stack AI-assisted learning platform**
 
----
+Eduverse AI turns study documents into an interactive learning workspace. It is designed for learners who want to understand material, practice questions and identify topics to review without repeatedly reading an entire document.
 
-## Overview
+## What it does
 
-**EDUVERSE AI** is a full-stack, multimodal adaptive AI learning platform built for students, engineers, employees, and educators. Users upload educational PDFs, interview Q&A guides, lecture notes, slides, or documents, and EDUVERSE AI transforms them into an interactive learning workspace—featuring structured table extraction, neural OCR for scanned pages, formal ChatGPT-style explanations, PDF-grounded flashcards, realistic visual Virtual Classroom lessons, adaptive assessments, and Bayesian Knowledge Tracing (BKT).
+- Accepts PDFs and other supported document types; extracts text, tables and formulas, with OCR support for scanned pages.
+- Creates document-grounded explanations, quizzes and flashcards.
+- Provides a tutor endpoint that returns source-page citations.
+- Tracks concept mastery and review recommendations using Bayesian Knowledge Tracing (BKT).
+- Includes student and teacher interfaces, authentication and a multilingual UI.
 
-Everything runs **100% free and locally** out of the box using open-source AI/NLP/OCR tools—with optional pluggable support for local **Ollama** or cloud LLMs (**Gemini** / **OpenAI**).
+The local mode uses extraction, retrieval and rule-based NLP. It does not require a paid LLM API. Optional provider integration and format constraints are described in [Known limitations](KNOWN_LIMITATIONS.md).
 
----
+## Technology stack
 
-## Key Features
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, KaTeX |
+| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Uvicorn |
+| Document processing / ML | PyMuPDF, RapidOCR, scikit-learn, NLTK, SymPy |
+| Storage | SQLite by default; PostgreSQL configuration is included |
+| Development | Docker, pytest, Git |
 
-### 1. Multimodal PDF & Document Intelligence
-- **Smart Page Filtering:** Automatically detects and skips non-substantive cover pages and Table of Contents / Index pages (`SKIPPED_NON_CONTENT`), focusing explanations and quizzes on real study material.
-- **Free Neural OCR (`RapidOCR`):** Extracts text from scanned, handwritten, and image-only PDFs offline using ONNX Runtime.
-- **Structured Table Extraction (`PyMuPDF TableFinder`):** Detects tables, extracts headers and rows, crops table previews, and enables **Markdown copy** and **CSV export** in the Document Inspector.
-- **Formula Verification (`SymPy` + `KaTeX`):** Detects mathematical equations, extracts variables, and renders crisp LaTeX formulas.
+## Architecture
 
-### 2. Free Local NLP, Flashcards & Grounded Assessments
-- **Q&A / Interview Guide Extraction:** Automatically parses Question-and-Answer PDFs (e.g., DBMS interview guides) into high-value MCQs and flashcards.
-- **Scikit-Learn TF-IDF & Salient Fact Ranking:** Extracts domain keyphrases and factual statements directly from uploaded PDFs to generate diverse, document-grounded quizzes (MCQ, fill-in-the-blank, numerical, and True/False) with page citations.
-- **Bayesian Knowledge Tracing (BKT):** Updates latent concept mastery probabilities after every quiz and generates targeted remediation recommendations.
+~~~mermaid
+flowchart LR
+    U[Learner or teacher] --> UI[React interface]
+    UI --> API[FastAPI REST API]
+    API --> DOC[Document ingestion and OCR]
+    API --> TUTOR[Retrieval and tutor]
+    API --> QUIZ[Assessment and mastery]
+    DOC --> STORE[Document assets]
+    DOC --> DB[(Relational database)]
+    TUTOR --> DB
+    QUIZ --> DB
+~~~
 
-### 3. Learning Studio, AI Tutor & Virtual Classroom
-- **Learning Studio:** Formal, ChatGPT-style explanations free of raw markdown symbols—offering **Overview & Simple Guide**, **In-Depth Theory**, **Revision Notes** (with `.txt` download), and **PDF-Grounded Flashcards** with a *Know It / Review* mastery tracker.
-- **Virtual Classroom:** Explains the overall uploaded PDF in simple terms with a 4-stage interactive visual flow, synchronized voice narration (Web Speech API), and conditional realistic 3D concept illustrations.
-- **AI Tutor & RAG:** Answers learner questions with source page citations and generates on-demand narrated video lessons.
+This is a modular monolith rather than a distributed microservice deployment. See [architecture design](ARCHITECTURE.md) for further detail.
 
-### 4. Spatial Bento-Glass UI & Live Multilingual Support
-- **Spatial Bento-Glass Design:** Floating command bar, horizontal Spatial Navigation Dock, asymmetric Bento Grid dashboard with an animated SVG Radial Mastery Ring, and custom atmospheric backgrounds.
-- **Live UI Translation:** Instant switching across **English (`en`)**, **Telugu (`తెలుగు`)**, and **Hindi (`हिन्दी`)**.
-- **Dynamic User Profiles:** Adapts fields dynamically for **Students** (School, Intermediate `1st/2nd Year`, B.Tech/Engineering `1st–4th Year`, Competitive), **Employees** (Developer, Software Engineer, Tester/QA), and **Other** learners.
+## Project structure
 
----
+~~~
+backend/
+  app/
+    api/v1/          REST routes
+    core/            configuration, database and security
+    database/        data models
+    modules/         ingestion, retrieval, tutoring and assessment
+    schemas/         API validation
+    main.py          FastAPI entry point
+  tests/             pytest tests
+  requirements.txt
+frontend/
+  src/
+    components/
+    context/
+    pages/
+    services/        API client
+  package.json
+Dockerfile           unified container build
+docker-compose.yml   alternative multi-container configuration
+.env.example         configuration template
+render.yaml          deployment blueprint
+~~~
 
-## Technology Stack
+## Local setup
 
-- **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, KaTeX, Lucide React
-- **Backend:** Python 3.14, FastAPI, Pydantic v2, SQLAlchemy 2, Uvicorn, bcrypt, PyJWT
-- **Free Local AI / OCR / NLP:** PyMuPDF (`pymupdf`, `pymupdf4llm`), `rapidocr-onnxruntime`, `scikit-learn`, `nltk`, `sympy`, `opencv-python-headless`, `Pillow`
-- **Database:** SQLite (default local) / PostgreSQL + `pgvector` (Docker)
+Requirements: a Python environment compatible with the pinned dependencies in `backend/requirements.txt`, Node.js compatible with the frontend's Vite version, npm and Git. The earlier local setup used Python 3.14; the repository's Dockerfiles use different Python versions. Validate compatibility before deploying.
 
----
-
-## Running Locally
-
-### 1. Start the Backend (FastAPI)
-```bash
+~~~bash
+git clone https://github.com/sachinjangili/Eduverse-AI.git
+cd Eduverse-AI
+cp .env.example backend/.env
 cd backend
-source venv/bin/activate
-PYTHONPATH=. uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+python -m uvicorn app.main:app --reload --port 8000
+~~~
 
-### 2. Start the Frontend (React + Vite)
-```bash
+In another terminal, from the repository root:
+
+~~~bash
 cd frontend
-npm install
+npm ci
 npm run dev
-```
-Open **[http://localhost:5173](http://localhost:5173)** in your browser.  
-*(Quick demo login buttons are built into `/login`: **Demo Student** `student@eduverse.ai` / `Password123!` and **Demo Teacher** `prof.sharma@eduverse.ai` / `Password123!`.)*
+~~~
 
----
+Open [http://localhost:5173](http://localhost:5173). The development Vite proxy forwards API and storage requests to port 8000. Keep the environment file local; never commit real secrets.
 
-## Running Tests
+## Example workflow
 
-```bash
+1. Register and sign in with a development account.
+2. Upload a non-sensitive PDF and wait for processing.
+3. Review extracted content, ask a document-based question, or generate practice material.
+4. Complete a quiz and check the mastery and recommendation views.
+
+## API
+
+FastAPI's interactive documentation is enabled in debug mode at [http://localhost:8000/api/docs](http://localhost:8000/api/docs).
+
+| Method | Route |
+| --- | --- |
+| GET | /api/v1/health |
+| POST | /api/v1/auth/register |
+| POST | /api/v1/auth/login |
+| POST | /api/v1/documents/upload |
+| GET | /api/v1/documents/{document_id}/structure |
+| POST | /api/v1/tutor/ask |
+| GET | /api/v1/quizzes/{quiz_id} |
+| POST | /api/v1/quizzes/{quiz_id}/attempts |
+| GET | /api/v1/learning/mastery |
+| GET | /api/v1/learning/recommendations |
+
+Refer to the OpenAPI schema for authentication and request bodies.
+
+## Tests and deployment
+
+~~~bash
 cd backend
-PYTHONPATH=. venv/bin/pytest tests/
-```
-All **15 automated tests** cover authentication, end-to-end student/teacher journeys, table & formula extraction, RapidOCR scanned PDFs, cover/index page skipping, and DBMS Q&A quiz generation.
+python -m pytest tests/
+~~~
 
----
+The test suite includes authentication, document extraction and platform scenarios. Run it in your environment for a current result.
 
-## Production Deployment (Docker / Render / Railway)
+The root Dockerfile builds the frontend and serves it with FastAPI on one port. Its prerequisites and compatibility should be verified before using it as a live demo. The Render blueprint uses free hosting and local SQLite; persistent accounts, uploads and progress require durable storage. Do not use development credentials or sensitive documents for a public demo.
 
-EDUVERSE AI includes a unified multi-stage [Dockerfile](Dockerfile) and [render.yaml](render.yaml) where FastAPI serves both the compiled React frontend (`frontend/dist`) and the `/api/v1` + `/storage` endpoints on a single port:
+## Demo and future improvements
 
-1. Push the repository to GitHub.
-2. Connect the repository to **Render** (Blueprint using `render.yaml`) or **Railway** (Docker build).
-3. Access your live public HTTPS URL.
+No maintained public demo is documented. A short screen recording showing upload, cited answer, quiz and review recommendation would make the local workflow easy to review.
+
+- Add a CI workflow for backend tests, frontend build and lint.
+- Align Python/Node versions and dependency locks across local and Docker builds.
+- Evaluate answer grounding, unsupported questions and citation accuracy using a synthetic PDF.
+- Isolate demo data, enforce production configuration and document durable storage.
+
+See [known limitations](KNOWN_LIMITATIONS.md), [architecture](ARCHITECTURE.md) and [project requirements](PROJECT_REQUIREMENTS.md).
